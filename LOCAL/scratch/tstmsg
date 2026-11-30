@@ -1,0 +1,15 @@
+#!/usr/bin/zsh
+ 
+# Imports
+[[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
+source ${_LIB_DIR}/LIB_INIT.zsh
+_DEPS+=()
+source ${_LIB_DIR}/LIB_DEPS.zsh
+
+clear
+
+_DEBUG=3
+msg_box -d'#' -p -H1 -P"Footer" "Testing|Same Line#The next line"
+msg_box -p -H1 -P"Footer" "Testing|The Next Line#Same Line"
+
+exit_leave

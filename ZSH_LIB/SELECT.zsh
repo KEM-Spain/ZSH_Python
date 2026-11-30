@@ -599,7 +599,7 @@ sel_set_ebox () {
 
 	Y=$(center -Y -c"${(kv)COORDS}" -w${_EXIT_BOX}) # Left side
 
-	echo $(( COORDS[X] + 1 ))  ${Y} ${_EXIT_BOX} 
+	echo $(( COORDS[X] + 1 )) ${Y} ${_EXIT_BOX} 
 }
 
 sel_set_list () {

@@ -306,66 +306,39 @@ action_do () {
 							LOG_LINE="${NEXT_LINE}"
 						done
 
-						MSG=$(str_word_clip ${LOG_LINE} ${_MAX_MSG_LEN})
-						MSG="$(str_rpad ${MSG} ${_MAX_MSG_LEN})"
+						[[ ${LOG_LINE:l} == *destination* ]] && continue
 
-						if [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]];then
-							case ${LOG_LINE:l} in
-								*merging*|*moving*|*fixing*)
-									_DOWNLOADS[${M}]=true
-									spinner stop
-									logit ${_YT_DBG_LOG} "${0}:Download complete"
-									msg_box -C -jl "<B><g>Download is complete<N>"
-									post_process ${DEST_AUTHOR}
-									log_add ${M}
-									break
+						case ${LOG_LINE:l} in
+							*merging*|*moving*|*fixing*)
+								spinner stop
+								_DOWNLOADS[${M}]=true
+								MSG="Download complete"
+								MSG="$(str_rpad ${MSG} ${_MAX_MSG_LEN})"
+								msg_box -C -jl "<B><g>${MSG}<N>"
+								logit ${_YT_DBG_LOG} "${0}:${MSG}"
+								post_process ${DEST_AUTHOR}
+								log_add ${M}
+								break
+								;;
+							*eta*|*cn:*|*mib*|*kib*|*size*)
+								ETA=${LOG_LINE:l}
+								case ${ETA} in
+									*mib*) LINE_COLOR='<B><w>';;
+									*kib*) LINE_COLOR='<B><y>';;
+									*) LINE_COLOR='<B><c>';;
+								esac
+								MSG=$(str_word_clip ${LOG_LINE} ${_MAX_MSG_LEN})
+								MSG="$(str_rpad ${MSG} ${_MAX_MSG_LEN})"
+								msg_box -C -jl "${LINE_COLOR}${MSG}<N>"
+								;;
+							*)	MSG=$(str_word_clip ${LOG_LINE} ${_MAX_MSG_LEN})
+									MSG="$(str_rpad ${MSG} $(( _MAX_MSG_LEN - 2 )))"
+									cont_clear_msg_area
+									tcup $(( _INFO_COORDS[X] + _INFO_COORDS[H] + 2 )) ${_INFO_COORDS[Y]}
+									printf "${WHITE_ON_GREY}%s${RESET}" ${MSG}
+									sleep .1
 									;;
-								*eta*|*cn:*|*mib*|*kib*)
-									ETA=${LOG_LINE:l}
-									case ${ETA} in
-										*mib*) LINE_COLOR='<B><w>';;
-										*kib*) LINE_COLOR='<B><y>';;
-										*) LINE_COLOR='<B><r>';;
-									esac
-									msg_box -C -jl "${LINE_COLOR}${MSG}<N>"
-									;;
-								*)	if [[ -n ${LOG_LINE} && ${LOG_LINE:l} ]];then
-											#cont_clear_msg_area
-											#tcup $(( _INFO_COORDS[X] + _INFO_COORDS[H] + 2 )) ${_INFO_COORDS[Y]}
-											#printf "%s" ${LOG_LINE[_MAX_MSG_LEN]}
-											logit ${_YT_DBG_LOG} "${0}:${LOG_LINE}"
-										fi
-										;;
-							esac
-						elif [[ ${_QUERY_OPTS[ENGINE]} == 'rumble' ]];then
-							case ${LOG_LINE:l} in
-								*moving*|*fixing*)
-									_DOWNLOADS[${M}]='true'
-									spinner stop
-									logit ${_YT_DBG_LOG} "${0}:Download complete"
-									msg_box -C -jl "<B><g>Download is complete<N>"
-									post_process ${DEST_AUTHOR}
-									log_add ${M}
-									break
-									;;
-								*size*|*eta*|*mib*|*kib*)
-									ETA=${LOG_LINE:l}
-									case ${ETA} in
-										*mib*) LINE_COLOR='<B><w>';;
-										*kib*) LINE_COLOR='<B><y>';;
-										*) LINE_COLOR='<B><r>';;
-									esac
-									msg_box -C -jl "${LINE_COLOR}${MSG}<N>"
-									;;
-								*)	if [[ -n ${LOG_LINE} && ${LOG_LINE:l} ]];then
-											#cont_clear_msg_area
-											#tcup $(( _INFO_COORDS[X] + _INFO_COORDS[H] + 2 )) ${_INFO_COORDS[Y]}
-											#printf "%s" ${LOG_LINE[_MAX_MSG_LEN]}
-											logit ${_YT_DBG_LOG} "${0}:${LOG_LINE}"
-										fi
-										;;
-							esac
-						fi
+						esac
 					fi
 				fi
 
@@ -1047,10 +1020,21 @@ get_field () {
 	echo -n ${STR}
 }
 
-is_spanish () {
-	local INPUT="${1}"
-	# Matches Spanish diacritics (á, é, í, ó, ú, ü, ñ, ¿, ¡) or top frequent Spanish words
-	[[ "${INPUT}" =~ '[áéíóúüñ¿¡]' ]] || [[ "${INPUT}" =~ '\b(el|la|los|las|un|una|y|que|en|de|por|para|es|como)\b' ]] && return 0 || return 1
+is_non_english () {
+  local INPUT=""
+  local LOWER=""
+  INPUT="${1}"
+  LOWER="${INPUT:l}"
+
+  if [[ "${INPUT}" =~ [áéíóúüñ¿¡àâæçèéêëîïôœùûüÿ] ]]; then
+    return 0
+  fi
+
+  if [[ "${LOWER}" =~ (^|[^[:alnum:]_])(el|la|los|las|un|una|y|que|en|de|por|para|es|como|le|les|des|du|au|aux|dans|sur|avec|pour|est|sont|qui|quoi|dont|où|ou|mais|ou|ne|pas|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leur|leurs|ce|cet|cette|ces|l\x27echec|l\x27occident|réalité|realite)([^[:alnum:]_]|$) ]]; then
+    return 0
+  fi
+
+  return 1
 }
 
 item_decorate () {
@@ -1697,7 +1681,7 @@ query_youtube () {
 
 		# Title translations
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
-			if is_spanish ${TITLE:l};then
+			if is_non_english ${TITLE:l};then
 				msg_box -x24 "<w>Translating...<N>"
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
@@ -1764,6 +1748,19 @@ set_item_color () {
 		partial*) echo ${WHITE_ON_GREY};;
 		*) echo '';;
 	esac
+}
+
+set_query_msg () {
+	local MSG=''
+
+	if [[ ${_QUERY_OPTS[STRICT]} == "strict" ]];then
+		MSG="Strict"
+	elif [[ ${_QUERY_OPTS[FILTER]} == "filter" ]];then
+		MSG="Filtered"
+	fi
+	[[ -z ${MSG} ]] && MSG="General"
+
+	echo "Query Type:<w>${MSG}<N>"
 }
 
 set_query_opts () {
@@ -1839,6 +1836,7 @@ opt_type () {
 	local OPT=${1}
 	case ${OPT} in
 		a) echo "<RANGE>";;
+		f) echo "<FILTER>";;
 		s) echo "<STRICT>";;
 		u) echo "<URL>";;
 		w) echo "<SITE_CODE>";;
@@ -1878,6 +1876,7 @@ usage () {
 	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${MAGENTA_FG}YouTube${RESET}]"
 	echo -e "${WHITE_FG}-T${RESET} $(opt_type T) Rumble query type (l)ive, (c)hannel, (u)ser (g)eneral [${WHITE_FG}default${RESET}]  (${MAGENTA_FG}Rumble${RESET} only)"
 	echo -e "${WHITE_FG}-a${RESET} $(opt_type a) [all,recent,min,hour,day,week,month,year] (${MAGENTA_FG}YouTube${RESET} only)"
+	echo -e "${WHITE_FG}-f${RESET} $(opt_type f) [y,n] filter query on author (${MAGENTA_FG}YouTube${RESET} only)"
 	echo -e "${WHITE_FG}-s${RESET} enable strict filter [author must match query string] (${MAGENTA_FG}YouTube${RESET} only)"
 	echo -e "${WHITE_FG}-w${RESET} $(opt_type w) browse website (y)outube (r)umble"
 	echo -e "\n${WHITE_FG}DESC${RESET}:${DESC}"
@@ -1893,6 +1892,7 @@ HELP_OPT=false
 SEARCHTERM=''
 
 ENGINE_OPT=youtube
+FILTER_OPT=''
 QTYPE_OPT=''
 RANGE_OPT=''
 STRICT_OPT=''
@@ -1905,6 +1905,7 @@ while getopts ${OPTSTR} OPTION;do
      R) ENGINE_OPT=rumble;;
      T) QTYPE_OPT=${OPTARG:l};;
      a) RANGE_OPT=${OPTARG:l};;
+     f) FILTER_OPT=${OPTARG:l};;
      s) STRICT_OPT='strict';;
      w) WEB_OPT=${OPTARG};;
      :) print -u2 "${_SCRIPT}: option: -${OPTARG} requires an argument"; usage;;
@@ -1983,6 +1984,8 @@ fi
 if [[ ${ENGINE_OPT} == 'rumble' ]];then
 	if [[ -n ${STRICT_OPT} ]];then
 		usage "Option:$(opt_type s) is a YouTube only option"
+	elif [[ -n ${FILTER_OPT} ]];then
+		usage "Option:$(opt_type f) is a YouTube only option"
 	fi
 elif [[ ${ENGINE_OPT} == 'youtube' ]];then
 	if [[ -n ${QTYPE_OPT} ]];then
@@ -2029,14 +2032,7 @@ if [[ ${#} -eq 0 ]];then # NO args passed - select from menu
 		clear
 		if fav_select;then
 			[[ ${?} -eq 2 ]] && { clear && continue }
-			MSG=''
-			[[ ${_QUERY_OPTS[STRICT]} == "strict" ]] && MSG="Strict" || MSG="Non-strict"
-			if [[ -z ${MSG} ]];then
-				[[ ${_QUERY_OPTS[FILTER]} == "filter" ]] && MSG="Filtered" || MSG="Unfiltered"
-			fi
-			[[ ${_QUERY_OPTS[QKEY]} =~ ' ' ]] && MSG+=" General"
-			[[ -n ${MSG} ]] && MSG="Query Type:<w>${MSG}<N>"
-			msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|${MSG}"
+			msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|$(set_query_msg)"
 			if query_${_QUERY_OPTS[ENGINE]};then # Run query
 				download_select ${_QUERY_OPTS[QKEY]}
 			fi
@@ -2048,16 +2044,13 @@ else # Args passed
 	_QUERY_OPTS[QKEY]=${SEARCHTERM}
 	_QUERY_OPTS[DKEY]=${SEARCHTERM}
 	_QUERY_OPTS[ENGINE]=${ENGINE_OPT}
+	_QUERY_OPTS[FILTER]=${FILTER_OPT}
 	_QUERY_OPTS[RANGE]=${RANGE_OPT}
 	_QUERY_OPTS[STRICT]=${STRICT_OPT}
 	_QUERY_OPTS[QTYPE]=${_RM_QT_OPTS[${QTYPE_OPT}]}
 
 	logit ${_YT_DBG_LOG} "_QUERY_OPTS: $(for K in ${(ok)_QUERY_OPTS};do printf '%s:%s ' ${K} ${_QUERY_OPTS[${K}]};done)"
-	MSG=''
-	[[ ${_QUERY_OPTS[STRICT]} == 'strict' ]] && MSG="Strict"
-	[[ ${_QUERY_OPTS[QKEY]} =~ ' ' ]] && MSG+="General"
-	[[ -n ${MSG} ]] && MSG="Query Type:<w>${MSG}<N>"
-	msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|${MSG}"
+	msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|$(set_query_msg)"
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Running query..."
 	if query_${_QUERY_OPTS[ENGINE]};then # Run query_
 		download_select ${_QUERY_OPTS[QKEY]}

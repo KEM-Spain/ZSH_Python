@@ -160,7 +160,6 @@ try_locate () {
 	[[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} Invoking locate..."
 
 	if [[ ${UPDATE_LOCATE_DB} == 'true' ]];then
-		echo "Updating locate database..."
 		upd_locate -u
 	fi
 

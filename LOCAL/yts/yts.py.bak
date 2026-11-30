@@ -11,6 +11,24 @@ import argparse
 import re
 from youtubesearchpython import VideosSearch
 
+VIDEO_ID_RE = re.compile(r"(?:v=|youtu\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{6,})")
+
+
+def _extract_video_id(video_dict, link):
+    vid = video_dict.get("id")
+    if vid:
+        return str(vid).strip()
+    if link:
+        match = VIDEO_ID_RE.search(link)
+        if match:
+            return match.group(1)
+    return ""
+
+
+def _norm_text(text):
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
 def main():
     parser = argparse.ArgumentParser(description="Search YouTube")
     parser.add_argument("searchterm", help="youtube search term")
@@ -25,7 +43,37 @@ def main():
 
     # Perform search and slice the first 50 results
     search = VideosSearch(searchterm, limit=50)
-    results = search.result().get("result", [])
+    raw_results = search.result().get("result", [])
+
+    # Deduplicate by video ID and normalized (author, title)
+    results = []
+    seen_ids = set()
+    seen_pairs = set()
+
+    for v in raw_results:
+        v_title = v.get("title", "")
+        v_url = v.get("link", "")
+        channel_info = v.get("channel", {})
+        if isinstance(channel_info, dict):
+            v_author_name = channel_info.get("name", "")
+        else:
+            v_author_name = str(channel_info)
+
+        vid = _extract_video_id(v, v_url)
+        pair_key = (_norm_text(v_author_name), _norm_text(v_title))
+
+        if vid:
+            if vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+        elif pair_key in seen_pairs:
+            continue
+
+        seen_pairs.add(pair_key)
+        results.append(v)
+
+    # Regex for "recent" matching both short (5m, 2h) and long (5 minutes ago, 2 hours ago) formats
+    recent_pattern = re.compile(r"(?:Streamed\s+)?(?:[0-9]+\s*(?:m|h|minute|hour|day)s?\s*ago|[0-9]+[hdm]\b)", re.IGNORECASE)
 
     # Pre-check if any video matches the age filter across the results
     age_matched = False
@@ -34,7 +82,7 @@ def main():
     elif age == "recent":
         for v in results:
             v_ago = v.get("publishedTime") or v.get("ago", "")
-            if re.search(r"(?:Streamed\s+)?[0-9]+[hdm]\b", v_ago):
+            if recent_pattern.search(v_ago):
                 age_matched = True
                 break
     else:
@@ -81,7 +129,7 @@ def main():
         if age == "all":
             has_match = True
         elif age == "recent":
-            if re.search(r"(?:Streamed\s+)?[0-9]+[hdm]\b", v_ago):
+            if recent_pattern.search(v_ago):
                 has_match = True
         else:
             if age in v_ago:

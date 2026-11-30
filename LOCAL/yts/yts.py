@@ -11,24 +11,122 @@ import argparse
 import re
 from youtubesearchpython import VideosSearch
 
+SPANISH_PATTERN = re.compile(
+    r"""
+    (?:
+        \bespañol\b |
+        \bespanol\b |
+        \bspanish\b |
+        \bcastellano\b |
+        \blatino\b |
+        \bdoblaje\b |
+        \ben\s+español\b |
+        \bsub\s+español\b |
+        \baudio\s+español\b |
+        \bdub\s+español\b |
+        \bidioma\s+español\b |
+        (?<![a-z0-9])spa(?![a-z0-9]) |
+        (?<![a-z0-9])esp(?![a-z0-9])
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+VIDEO_ID_RE = re.compile(r"(?:v=|youtu\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{6,})")
+
+
+def _search_videos(searchterm, limit=50):
+    try:
+        return VideosSearch(searchterm, limit=limit, language="en", region="US")
+    except TypeError:
+        return VideosSearch(searchterm, limit=limit)
+
+
+def _extract_video_id(video_dict, link):
+    vid = video_dict.get("id")
+    if vid:
+        return str(vid).strip()
+    if link:
+        match = VIDEO_ID_RE.search(link)
+        if match:
+            return match.group(1)
+    return ""
+
+
+def _is_spanish_result(video_dict, title):
+    parts = [title or ""]
+    for key in ("title", "descriptionSnippet", "accessibility"):
+        val = video_dict.get(key)
+        if isinstance(val, str):
+            parts.append(val)
+        elif isinstance(val, list):
+            for item in val:
+                if isinstance(item, dict) and "text" in item:
+                    parts.append(str(item["text"]))
+                elif isinstance(item, str):
+                    parts.append(item)
+        elif isinstance(val, dict):
+            parts.append(str(val))
+    combined = " ".join(parts)
+    return bool(SPANISH_PATTERN.search(combined))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Search YouTube")
     parser.add_argument("searchterm", help="youtube search term")
     parser.add_argument("-s", "--strict", action="store_true", help="author must match searchterm")
     parser.add_argument("-a", "--age", default="all", help="all recent min hour day week mon year")
+    parser.add_argument("--include-spanish", action="store_true", help="do not filter out Spanish-labeled results")
 
     args = parser.parse_args()
 
     searchterm = args.searchterm
     age = args.age
     strict = args.strict
+    exclude_spanish = not args.include_spanish
 
     # Perform search and slice the first 50 results
-    search = VideosSearch(searchterm, limit=50)
-    results = search.result().get("result", [])
+    search = _search_videos(searchterm, limit=50)
+    raw_results = search.result().get("result", [])
+
+    # Deduplicate and filter Spanish-labeled entries up front
+    results = []
+    seen_ids = set()
+    seen_keys = set()
+
+    for v in raw_results:
+        v_title = v.get("title", "")
+        v_url = v.get("link", "")
+        channel_info = v.get("channel", {})
+        if isinstance(channel_info, dict):
+            v_author_name = channel_info.get("name", "")
+        else:
+            v_author_name = str(channel_info)
+
+        if exclude_spanish and _is_spanish_result(v, v_title):
+            continue
+
+        vid = _extract_video_id(v, v_url)
+        norm_key = (
+            re.sub(r"\s+", " ", v_title.strip().lower()),
+            re.sub(r"\s+", " ", v_author_name.strip().lower()),
+        )
+
+        if vid:
+            if vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+        elif norm_key in seen_keys:
+            continue
+
+        seen_keys.add(norm_key)
+        results.append(v)
 
     # Regex for "recent" matching both short (5m, 2h) and long (5 minutes ago, 2 hours ago) formats
-    recent_pattern = re.compile(r"(?:Streamed\s+)?(?:[0-9]+\s*(?:m|h|minute|hour|day)s?\s*ago|[0-9]+[hdm]\b)", re.IGNORECASE)
+    recent_pattern = re.compile(
+        r"(?:Streamed\s+)?(?:[0-9]+\s*(?:m|h|minute|hour|day)s?\s*ago|[0-9]+[hdm]\b)",
+        re.IGNORECASE,
+    )
 
     # Pre-check if any video matches the age filter across the results
     age_matched = False
@@ -102,6 +200,7 @@ def main():
                     continue
 
             print(f"{v_ago}|{v_author_name}|{v_title}|{v_url}|{v_timestamp}")
+
 
 if __name__ == "__main__":
     main()

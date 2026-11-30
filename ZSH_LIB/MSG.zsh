@@ -16,8 +16,6 @@ _CONT_BOX_TAG=CONT_BOX
 _DELIM='|'
 _LAST_MSG_TAG=''
 _REPAINT=false
-_HDR_SECTION=false
-_FTR_SECTION=false
 
 # LIB Functions
 msg_box () {
@@ -103,7 +101,7 @@ msg_box () {
 	local TEXT_STYLE=c # Default is center - Accepted Values:[(l)eft,(c)enter]
 	local TIMEOUT=0
 
-	local OPTSTR=":A:H:P:O:CIRT:a:cf:h:j:pqrs:t:uvw:x:y:Zz"
+	local OPTSTR=":A:H:P:O:CIRT:a:cd:f:h:j:pqrt:uvw:x:y:Zz"
 	OPTIND=0
 
 	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
@@ -121,13 +119,13 @@ msg_box () {
 			Z) _REPAINT=true;; # Repaint screen from buffer
 			a) _ARG_TYPE=${OPTARG};; # Message text is linear array or assoc array
 			c) CLEAR_MSG=true;; # Clear the previous message before displaying the current message
+			d) DELIM_ARG="${OPTARG}";; # Use this delimiter to parse message sections
 			f) FOLD_WIDTH=${OPTARG};; # Fold the message text using this line width
 			h) MSG_H_COORD_ARG=${OPTARG};; # Specify a message box height other than the default
 			j) TEXT_STYLE=${OPTARG};; # Specify desired text justification (center, left)
 			p) PROMPT_USER=true;; # Request user input following message display
 			q) QUIET=true;; # Suppress any messages
 			r) SO=true;; # Request standout mode
-			s) DELIM_ARG="${OPTARG}";; # Use this delimiter to parse message sections
 			t) TIMEOUT="${OPTARG}";; # Display message for this time limit
 			u) SAFE=false;; # Ensure no coordinates violate available screen dimensions
 			w) MSG_W_COORD_ARG=${OPTARG};; # Specify a message box width other than the default
@@ -167,34 +165,39 @@ msg_box () {
 	# Append prompt to msgs
 	if [[ -n ${PROMPT_ARG} ]];then
 		case ${PROMPT_ARG} in
-			B) MSG_FOOTER+="|<Z>|<w>Reboot <N>(y/n)<w>?<N>";;
-			C) MSG_FOOTER+="|<Z>|<w>Continue <N>(y/n)<w>?<N>";;
-			D) MSG_FOOTER+="|<Z>|<w>Delete <N>(y/n)<w>?<N>";;
-			E) MSG_FOOTER+="|<Z>|<w>Edit <N>(y/n)<w>?<N>";;
-			G) MSG_FOOTER+="|<Z>|<w>Download <N>(y/n)<w>?<N>";;
-			I) MSG_FOOTER+="|<Z>|<w>Install <N>(y/n)<w>?<N>";;
-			K) MSG_FOOTER+="|<Z>|<w>Press any key<N>...";;
-			M) MSG_FOOTER+="|<Z>|<w>More <N>(y/n)<w>?<N>";;
-			N) MSG_FOOTER+="|<Z>|<w>(y)es,(s)kip,(a)ll<N>?";;
-			O) MSG_FOOTER+="|<Z>|<w>Overwrite? <N>(y/n)<w>?<N>";;
-			P) MSG_FOOTER+="|<Z>|<w>Proceed <N>(y/n)<w>?<N>";;
-			S) MSG_FOOTER+="|<Z>|<w>Select Option<N>...";;
-			Q) MSG_FOOTER+="|<Z>|<w>Queue? <N>(y/n)<w>?<N>";;
-			V) MSG_FOOTER+="|<Z>|<w>View <N>(y/n)<w>?<N>";;
-			Y) MSG_FOOTER+="|<Z>|<w>Yes/No <N>(y/n)<w>?<N>";;
-			X) MSG_FOOTER+="|<Z>|<w>Kill <N>(y/n)<w>?<N>";;
-			*) MSG_FOOTER+="|<Z>|<w>${PROMPT_ARG}<N>";;
+			B) MSG_FOOTER+="<w>Reboot <N>(y/n)<w>?<N>";;
+			C) MSG_FOOTER+="<w>Continue <N>(y/n)<w>?<N>";;
+			D) MSG_FOOTER+="<w>Delete <N>(y/n)<w>?<N>";;
+			E) MSG_FOOTER+="<w>Edit <N>(y/n)<w>?<N>";;
+			G) MSG_FOOTER+="<w>Download <N>(y/n)<w>?<N>";;
+			I) MSG_FOOTER+="<w>Install <N>(y/n)<w>?<N>";;
+			K) MSG_FOOTER+="<w>Press any key<N>...";;
+			M) MSG_FOOTER+="<w>More <N>(y/n)<w>?<N>";;
+			N) MSG_FOOTER+="<w>(y)es,(s)kip,(a)ll<N>?";;
+			O) MSG_FOOTER+="<w>Overwrite? <N>(y/n)<w>?<N>";;
+			P) MSG_FOOTER+="<w>Proceed <N>(y/n)<w>?<N>";;
+			S) MSG_FOOTER+="<w>Select Option<N>...";;
+			Q) MSG_FOOTER+="<w>Queue? <N>(y/n)<w>?<N>";;
+			V) MSG_FOOTER+="<w>View <N>(y/n)<w>?<N>";;
+			Y) MSG_FOOTER+="<w>Yes/No <N>(y/n)<w>?<N>";;
+			X) MSG_FOOTER+="<w>Kill <N>(y/n)<w>?<N>";;
+			*) MSG_FOOTER+="<w>${PROMPT_ARG}<N>";;
 		esac
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: ADDED PROMPT:${PROMPT_ARG}"
 	fi
 
-	# Get message delimiter
-	[[ ${DELIM_ARG} != 'false' ]] && _DELIM=${DELIM_ARG} # Assign delimiter
-
-	if [[ ${#_DELIM} -gt 1 ]];then
-		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: Invalid delimiter:${_DELIM}. Resetting to '|'"
-		_DELIM='|' # Set to rational default
+	# Get message line break delimiter
+	_DELIM='|' # Set to default
+	if [[ ${DELIM_ARG} != 'false' ]];then
+		if [[ ${#DELIM_ARG} -gt 1 ]];then
+			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: Invalid line break delimiter:${DELIM_ARG}. Resetting to '|'"
+		else
+			_DELIM=${DELIM_ARG} # Assign delimiter
+			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: Message line break delimiter was reset to:${DELIM_ARG}"
+		fi
 	fi
+
+	[[ -n ${MSG_FOOTER} ]] && MSG_FOOTER="${_DELIM}<Z>${_DELIM}${MSG_FOOTER}" # Add line spacing to footer with current delimiter
 
 	# Flash progress msg if requested
 	[[ ${_PROC_MSG} == 'true' ]] && msg_processing
@@ -202,7 +205,6 @@ msg_box () {
 	MSGS=("${(f)$(msg_box_parse ${MAX_LINE_WIDTH} ${MSG})}")
 	[[ -n ${MSG_FOOTER} ]] && MSG_FOOTER=("${(f)$(msg_box_parse ${MAX_LINE_WIDTH} ${MSG_FOOTER})}")
 
-	# TODO: if _DELIM is set to other than '|' the prompt (MSG_FOOTER) fails to display
 	# Separate headers and footers from body
 	if [[ ${HDR_LINES} -ne 0 ]];then
 		MSG_HEADER=(${MSGS[1,$(( HDR_LINES ))]})
@@ -375,7 +377,6 @@ msg_box () {
 		if [[ -n ${MSG_HEADER} ]];then
 			SCR_NDX=${BOX_X_COORD} 
 			DTL_NDX=0
-			_HDR_SECTION=true
 			for H in ${MSG_HEADER};do
 				(( SCR_NDX++))
 				(( DTL_NDX++))
@@ -384,7 +385,6 @@ msg_box () {
 				tput ech $(( BOX_WIDTH - 2 ))
 				echo -n "${MSG_OUT}"
 			done
-			_HDR_SECTION=false
 		fi
 
 		# Body
@@ -426,17 +426,18 @@ msg_box () {
 		done
 
 		# Footer
-		_FTR_SECTION=true
-		[[ ${MSG_PAGING} == 'true' ]] && SCR_NDX=${PAGING_BOT}
+		if [[ -n ${MSG_FOOTER} ]];then
+			[[ ${MSG_PAGING} == 'true' ]] && SCR_NDX=${PAGING_BOT}
 
-		for (( MSG_NDX=1;MSG_NDX<=${#MSG_FOOTER};MSG_NDX++));do
-			(( SCR_NDX++))
-			(( DTL_NDX++))
-			MSG_OUT=$(msg_box_align ${TAG} ${MSG_FOOTER[${MSG_NDX}]})
-			tcup ${SCR_NDX} ${BOX_TEXT_CSR}
-			tput ech $(( BOX_WIDTH - 2 ))
-			echo -n "${MSG_OUT}"
-		done
+			for (( MSG_NDX=1;MSG_NDX<=${#MSG_FOOTER};MSG_NDX++));do
+				(( SCR_NDX++))
+				(( DTL_NDX++))
+				MSG_OUT=$(msg_box_align ${TAG} ${MSG_FOOTER[${MSG_NDX}]})
+				tcup ${SCR_NDX} ${BOX_TEXT_CSR}
+				tput ech $(( BOX_WIDTH - 2 ))
+				echo -n "${MSG_OUT}"
+			done
+		fi
 
 		if [[ ${PROMPT_USER} == "true" ]]; then
 			_MSG_KEY=$(get_keys)
@@ -460,7 +461,7 @@ msg_box_align () {
 	local -A BOX_COORDS=($(box_coords_get ${TAG}))
 	local BOX_WIDTH=${BOX_COORDS[W]}
 	local BOX_STYLE=${BOX_COORDS[S]}
-	local BOX_SPAN=$(( BOX_WIDTH - 2 ))
+	local BOX_SPAN=${$(( BOX_WIDTH - 2 )):=c} # Default to center
 	[[ ${BOX_SPAN} -lt 1 ]] && BOX_SPAN=1
 
 	local PAD_L=''
@@ -471,8 +472,6 @@ msg_box_align () {
 	local TEXT=''
 	local LBL=''
 	local VAL=''
-
-	[[ ${_HDR_SECTION} == 'true' || ${_FTR_SECTION} == 'true' ]] && BOX_STYLE=c
 
 	if [[ ${MSG} =~ '<Z>' ]];then
 		MSG_OUT=" "
