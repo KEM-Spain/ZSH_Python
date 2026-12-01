@@ -1,3 +1,50 @@
-2026-11-30_11:58: Logging started...
-2026-11-30_11:58: log_update: LOG lines BEFORE update:3 /home/kmiller/.local/share/yts/yts.downloads
-2026-11-30_11:58: log_update: LOG lines AFTER update:3 /home/kmiller/.local/share/yts/yts.downloads
+2026-11-30_23:23: Logging started...
+2026-11-30_23:23: log_update: LOG lines BEFORE update:8 /home/kmiller/.local/share/yts/yts.downloads
+2026-11-30_23:23: log_update: Skipping expired inode:26869824
+2026-11-30_23:23: log_update: Skipping expired inode:26869816
+2026-11-30_23:23: log_update: Skipping expired inode:26869827
+2026-11-30_23:23: log_update: Skipping expired inode:26869840
+2026-11-30_23:23: log_update: LOG lines AFTER update:4 /home/kmiller/.local/share/yts/yts.downloads
+2026-11-30_23:23: query_youtube: Creating listing for QKEY:tuckercarlson, query is not strict
+2026-11-30_23:23: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Tucker Carlson
+	-> ENGINE:youtube
+	-> FILTER:filter
+	-> LIST:youtube
+	-> QKEY:tuckercarlson
+	-> RANGE:all
+	-> STRICT:no-strict
+2026-11-30_23:23: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "tuckercarlson"
+2026-11-30_23:23: clean_title: Title out:We Followed Money 
+2026-11-30_23:23: clean_title: Title out:Our Most Compelling Interview Of 2026: Dylan Ratigan On How To Save America 
+2026-11-30_23:23: clean_title: Title out:Tucker: 'Everything Eisenhower Warned About Has Come True' 
+2026-11-30_23:23: clean_title: Title out:Tucker On Jared Kushner: 'If I Keep Criticizing It, I Could Go To Jail' 
+2026-11-30_23:23: query_youtube: Video:Hasan & Cenk Debate Tucker Car - filtered AUTHOR:pikerway != tuckercarlson
+2026-11-30_23:23: query_youtube: Video:TPUSA Zionist Donor THREATENS  - filtered AUTHOR:revolutionarychange != tuckercarlson
+2026-11-30_23:23: query_youtube: Video:Tucker Carlson Reacts To Israe - filtered AUTHOR:youngturks != tuckercarlson
+2026-11-30_23:23: query_youtube: Video:Tucker REVEALS The Fox News Wa - filtered AUTHOR:youngturks != tuckercarlson
+2026-11-30_23:23: query_youtube: Video:Tucker Carlson Shares His ACTU - filtered AUTHOR:libertyvault != tuckercarlson
+2026-11-30_23:23: query_youtube: Video:Dave Smith, Tucker Carlson & C - filtered AUTHOR:criticalangle != tuckercarlson
+2026-11-30_23:23: clean_title: Title out:What Hell IS Going On? 
+2026-11-30_23:23: clean_title: Title out:Tucker Carlson And Darryl Cooper On True History Of Jeffrey Epstein And Ongoing 
+2026-11-30_23:23: clean_title: Title out:Tucker And Megyn Kelly Speak Out On Russell Brand's Trial And Netflix's Smear Campaign 
+2026-11-30_23:23: clean_title: Title out:Global Security Breach: FAA Groundings, NVIDIA Scandal, Cyberattacks, And Start Of The 
+2026-11-30_23:23: query_youtube: Video:Tucker Carlson Reveals His REA - filtered AUTHOR:libertyvault != tuckercarlson
+2026-11-30_23:23: clean_title: Title out:Shawn Ryan: Trump's Betrayal, Iran, Government Spying, Encounters With Demons, And 
+2026-11-30_23:23: clean_title: Title out:Tucker And Glenn Greenwald On GTA 6 Phenomenon 
+2026-11-30_23:23: clean_title: Title out:AI Whistleblower: OpenAI Scandal, AI Cults, Neuralink & Our Last Chance To Stop Tech 
+2026-11-30_23:23: clean_title: Title out:Tech Expert Warns Of Revolution, Banking Security Crisis And Oncoming Dystopian AI 
+2026-11-30_23:23: Starting download for URL: https://www.youtube.com/watch?v=6HklKJT90bk (Cookies: none)
+2026-11-30_23:23: yt CMDLINE:false
+2026-11-30_23:23: yt URL:https://www.youtube.com/watch?v=6HklKJT90bk
+2026-11-30_23:23: yt Executed from: script COOKIES:null
+2026-11-30_23:23: Logging to /home/kmiller/.local/share/yts/yts_25804.log
+2026-11-30_23:23: action_do: GENERATING HEADER
+2026-11-30_23:23: clean_title: Title out:Tucker Carlson - Our Most Compelling Interview Of 2026: Dylan 
+2026-11-30_23:24: action_do:Download complete                                                                   
+2026-11-30_23:25: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Our_Most_Compelling_Interview_of_2026_-_Dylan_Ratigan_on_How_to_Save_America-[6HklKJT90bk].mp4
+2026-11-30_23:25: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Our_Most_Compelling_Interview_of_2026_-_Dylan_Ratigan_on_How_to_Save_America-[6HklKJT90bk].mp4
+2026-11-30_23:25: clean_title: Title out:Tucker Carlson - Our Most Compelling Interview Of 2026 - Dylan Ratigan On How To Save 
+2026-11-30_23:25: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Tucker Carlson - Our Most Compelling Interview Of 2026 - Dylan Ratigan On How To Save.mp4
+2026-11-30_23:25: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_25804.log was cleared for:tuckercarlson from:action_do
