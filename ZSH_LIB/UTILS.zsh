@@ -13,6 +13,8 @@ typeset -a _ACRONYMS=()
 # Constants
 _ACRONYM_FN=~/.local/share/yts/yts.acronyms
 _KDE_DEVICE='Xiaomi 14T'
+_SCRUB_UCASE_LIMIT=3
+_SCRUB_UCASE_RATIO=0.5
 
 if [[ -e ${_ACRONYM_FN} && -z ${_ACRONYMS} ]];then # Load acronyms
 	while read LINE;do
@@ -217,7 +219,6 @@ cmd_get_raw () {
 	CMD_LINE=("${(f)$(fc -lnr | head -1)}") # Parse raw cmdline
 	echo ${CMD_LINE}
 }
-
 
 fix_mojibake() {
 	local TEXT=""
@@ -940,71 +941,166 @@ title_info () { # Shared with fsub and vid_to_lib
 	esac
 }
 
-title_scrubber () {
-	local TITLE="${@}"
-	local STR=""
-	local CLEAN_WORD=""
-	local PLURAL=""
-	local UPPER_CLEAN=""
-	local UPPER_PLURAL=""
-	local W=""
-	local U=""
-	local -a TOKENS=()
-	local -a UCASE_WORDS=()
-	local -A SEEN=()
-	local -i UCASE_LIMIT=3
+_clean_title_text () {
+	local RAW_TITLE=""
+	local CLEANED=""
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: TITLE:${TITLE}"
+	RAW_TITLE="${1}"
+	CLEANED=""
 
-	STR="$(fix_mojibake "${TITLE}")"
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: fix_mojibake STR:${STR}"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: RAW_TITLE:${RAW_TITLE}"
 
-	STR=$(perl -Mutf8 -CSD -pe 's/n_t(?=[\W_])/n'\''t/gi; s/(?<=[a-zA-Z])_(?=(?:[st]|re|m|ve|ll|d)(?:[\W_]|$))/'\''/gi; s/_/ /g' <<< "${STR}")
-	STR=$(perl -Mutf8 -CSD -pe 's/\-?\[.*//' <<< "${STR}")
-	STR=$(perl -Mutf8 -CSD -pe 's/\.{2,}$//g' <<< "${STR}")
-	STR=$(perl -Mutf8 -CSD -pe 's/^\s+|\s+$//g; s/\s{2,}/ /g; s/(^|[\s\x22\x28\x5b\x7b\x{201c}\x{201e}])([\x27\x{2018}\x{2019}]?)([[:alpha:]])/$1$2\U$3/g' <<< "${STR}")
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: STR after cleaning:${STR}"
+	CLEANED="$(fix_mojibake "${RAW_TITLE}")"
+	CLEANED=$(perl -Mutf8 -CSD -pe '
+		s/n_t(?=[\W_])/n\x27t/gi;
+		s/(?<=[a-zA-Z])_(?=(?:[st]|re|m|ve|ll|d)(?:[\W_]|$))/\x27/gi;
+		s/_/ /g;
+		s/\-?\[.*//;
+		s/\.{2,}$//g;
+		s/^\s+|\s+$//g;
+		s/\s{2,}/ /g;
+	' <<< "${CLEANED}")
 
-	UCASE_WORDS=("${(f)$(grep -E -o -- '\b([[:upper:]]|[0-9])+\b' <<<${STR})}")
-	for U in ${UCASE_WORDS};do
-		[[ ${U%%[!0-9]*} ]] && UCASE_WORDS=("${(@)UCASE_WORDS:#${U}}")
-	done
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: UCASE_WORDS:${UCASE_WORDS}"
-
-	TOKENS=("${(f)$(perl -Mutf8 -CSD -ne 'while (/([[:alnum:]]+(?:['\''’][[:alnum:]]+)*)/g) { print "$1\n"; }' <<< "${STR}")}")
-
-	for W in ${TOKENS};do
-		CLEAN_WORD="${W}"
-		UPPER_CLEAN="${CLEAN_WORD:u}"
-		PLURAL="${UPPER_CLEAN%S}"
-		if [[ ${UPPER_CLEAN} == *S && -n ${PLURAL} ]];then
-			UPPER_PLURAL="${PLURAL}"
-		else
-			UPPER_PLURAL="${UPPER_CLEAN}"
-		fi
-
-		[[ ${SEEN[${UPPER_CLEAN}]} -eq 1 ]] && continue
-
-		if [[ ${_ACRONYMS[(i)${UPPER_CLEAN}]} -le ${#_ACRONYMS} || ${_ACRONYMS[(i)${UPPER_PLURAL}]} -le ${#_ACRONYMS} ]];then
-			STR=$(SCRUB_W="${CLEAN_WORD}" SCRUB_U="${UPPER_CLEAN}" perl -Mutf8 -CSD -pe 'my $w = $ENV{SCRUB_W}; s/(?<![[:alnum:]])\Q$w\E(?![[:alnum:]])/$ENV{SCRUB_U}/gi' <<< "${STR}" 2>/dev/null)
-			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Found ACRONYM:${STR}"
-			SEEN[${UPPER_CLEAN}]=1
-		elif [[ -n ${UCASE_WORDS} && ${#UCASE_WORDS} -le ${UCASE_LIMIT} ]];then
-			if [[ ${UCASE_WORDS[(i)${UPPER_CLEAN}]} -le ${#UCASE_WORDS} ]];then
-				STR=$(SCRUB_W="${CLEAN_WORD}" SCRUB_U="${UPPER_CLEAN}" perl -Mutf8 -CSD -pe 'my $w = $ENV{SCRUB_W}; s/(?<![[:alnum:]])\Q$w\E(?![[:alnum:]])/$ENV{SCRUB_U}/gi' <<< "${STR}" 2>/dev/null)
-				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Found UPPER:${STR}"
-				SEEN[${UPPER_CLEAN}]=1
-			fi
-		fi
-	done
-
-	# Final side-effect patch before returning: keep apostrophe contractions lowercase and trim extra spaces
-	if [[ -n ${STR} ]];then
-		STR=$(perl -Mutf8 -CSD -pe 's/([\x27\x{2019}])(t|s|re|m|ve|ll|d)(?![[:alnum:]])/$1\L$2/gi; s/^\s+|\s+$//g; s/\s{2,}/ /g' <<< "${STR}")
-		TITLE=${STR}
-	fi
-
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Set TITLE:${TITLE}"
-	echo ${TITLE}
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _clean_title_text output:${CLEANED}"
+	printf '%s\n' "${CLEANED}"
 }
 
+_normalize_apostrophes () {
+	local INPUT_STR=""
+	local NORMALIZED=""
+
+	INPUT_STR="${1}"
+	NORMALIZED=""
+
+	NORMALIZED=$(perl -Mutf8 -CSD -pe '
+		s/([\x27\x{2018}\x{2019}])(t|s|re|m|ve|ll|d|l)(?![[:alnum:]])/${1}\L${2}/gi;
+	' <<< "${INPUT_STR}")
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _normalize_apostrophes output:${NORMALIZED}"
+	printf '%s\n' "${NORMALIZED}"
+}
+
+_apply_case_and_acronyms () {
+	local SRC_STR=""
+	local WORK_STR=""
+	local TOKEN=""
+	local UPPER_TOK=""
+	local BASE_TOK=""
+	local SINGULAR_TOK=""
+	local CHECK_TOK=""
+	local WORD_ITEM=""
+	local LOWER_ITEM=""
+	local -a TOKENS=()
+	local -a ALL_CAPS_LIST=()
+	local -a ALPHA_WORDS=()
+	local -A SEEN_ACRONYMS=()
+	local -i CAPS_COUNT=0
+	local -i ALPHA_COUNT=0
+	local -i EXCES_CAPS=0
+	local -F CAPS_RATIO=0.0
+
+	SRC_STR="${1}"
+	WORK_STR=""
+	TOKEN=""
+	UPPER_TOK=""
+	BASE_TOK=""
+	SINGULAR_TOK=""
+	CHECK_TOK=""
+	WORD_ITEM=""
+	LOWER_ITEM=""
+	TOKENS=()
+	ALL_CAPS_LIST=()
+	ALPHA_WORDS=()
+	SEEN_ACRONYMS=()
+	CAPS_COUNT=0
+	ALPHA_COUNT=0
+	EXCES_CAPS=0
+	CAPS_RATIO=0.0
+
+	ALL_CAPS_LIST=("${(f)$(grep -E -o -- '\b[[:upper:]]{2,}\b' <<< "${SRC_STR}" 2>/dev/null)}")
+	ALPHA_WORDS=("${(f)$(grep -E -o -- '\b[[:alpha:]]{2,}\b' <<< "${SRC_STR}" 2>/dev/null)}")
+	CAPS_COUNT=${#ALL_CAPS_LIST}
+	ALPHA_COUNT=${#ALPHA_WORDS}
+
+	if [[ ${ALPHA_COUNT} -gt 0 ]];then
+		CAPS_RATIO=$(( (1.0 * CAPS_COUNT) / ALPHA_COUNT ))
+	fi
+
+	if [[ ${CAPS_COUNT} -gt ${_SCRUB_UCASE_LIMIT} && ${CAPS_RATIO} -ge ${_SCRUB_UCASE_RATIO} ]];then
+		EXCES_CAPS=1
+	fi
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: CAPS_COUNT:${CAPS_COUNT} ALPHA_COUNT:${ALPHA_COUNT} CAPS_RATIO:${CAPS_RATIO} EXCES_CAPS:${EXCES_CAPS}"
+
+	# Propercase all words first
+	WORK_STR=$(perl -Mutf8 -CSD -pe '
+		s/(^|[\s\x22\x28\x5b\x7b\x{201c}\x{201e}])([\x27\x{2018}\x{2019}]?)([[:alpha:]])([[:alnum:]]*)/
+			my ($pre, $apos, $first, $rest) = ($1, $2, $3, $4);
+			$pre . $apos . uc($first) . lc($rest);
+		/ge;
+	' <<< "${SRC_STR}")
+
+	WORK_STR=$(_normalize_apostrophes "${WORK_STR}")
+
+	if [[ ${EXCES_CAPS} -eq 1 ]];then
+		for WORD_ITEM in ${ALL_CAPS_LIST};do
+			LOWER_ITEM="${WORD_ITEM:l}"
+			WORK_STR=$(SCRUB_SRC="${LOWER_ITEM}" perl -Mutf8 -CSD -pe '
+				my $src = $ENV{SCRUB_SRC};
+				s/(?<![[:alnum:]])(?i:\Q$src\E)(?![[:alnum:]])/ucfirst($src)/ge;
+			' <<< "${WORK_STR}")
+		done
+		WORK_STR=$(_normalize_apostrophes "${WORK_STR}")
+	fi
+
+	# Restore any word present in _ACRONYMS regardless of uppercase count
+	TOKENS=("${(f)$(perl -Mutf8 -CSD -ne '
+		while (/([[:alnum:]]+(?:[\x27\x{2018}\x{2019}][[:alnum:]]+)*)/g) {
+			print "$1\n";
+		}
+	' <<< "${WORK_STR}")}")
+
+	for TOKEN in ${TOKENS};do
+		BASE_TOK=$(perl -Mutf8 -CSD -pe 's/[\x27\x{2018}\x{2019}](?:t|s|re|m|ve|ll|d|l)$//i' <<< "${TOKEN}")
+		UPPER_TOK="${BASE_TOK:u}"
+		[[ -z ${UPPER_TOK} || -n ${SEEN_ACRONYMS[${UPPER_TOK}]} ]] && continue
+
+		SINGULAR_TOK="${UPPER_TOK%S}"
+		if [[ ${UPPER_TOK} == *S && -n ${SINGULAR_TOK} ]];then
+			CHECK_TOK="${SINGULAR_TOK}"
+		else
+			CHECK_TOK="${UPPER_TOK}"
+		fi
+
+		if [[ ${_ACRONYMS[(i)${UPPER_TOK}]} -le ${#_ACRONYMS} || ${_ACRONYMS[(i)${CHECK_TOK}]} -le ${#_ACRONYMS} ]];then
+			WORK_STR=$(SCRUB_SRC="${BASE_TOK}" SCRUB_DST="${UPPER_TOK}" perl -Mutf8 -CSD -pe '
+				my $src = $ENV{SCRUB_SRC};
+				my $dst = $ENV{SCRUB_DST};
+				s/(?<![[:alnum:]])\Q$src\E(?![[:alnum:]])/$dst/gi;
+			' <<< "${WORK_STR}")
+			SEEN_ACRONYMS[${UPPER_TOK}]=1
+		fi
+	done
+
+	WORK_STR=$(_normalize_apostrophes "${WORK_STR}")
+	WORK_STR=$(perl -Mutf8 -CSD -pe 's/^\s+|\s+$//g; s/\s{2,}/ /g' <<< "${WORK_STR}")
+	printf '%s\n' "${WORK_STR}"
+}
+
+title_scrubber () {
+	local INPUT_TITLE=""
+	local STEP_ONE=""
+	local FINAL_TITLE=""
+
+	INPUT_TITLE="${*}"
+	STEP_ONE=""
+	FINAL_TITLE=""
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: INPUT_TITLE:${INPUT_TITLE}"
+
+	STEP_ONE=$(_clean_title_text "${INPUT_TITLE}")
+	FINAL_TITLE=$(_apply_case_and_acronyms "${STEP_ONE}")
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FINAL_TITLE:${FINAL_TITLE}"
+	printf '%s\n' "${FINAL_TITLE}"
+}

@@ -1,8 +1,18 @@
 #compdef tvi
-_files -W ~ tvi
-_files -W /usr/local/bin tvi
-_files -W /usr/local/bin/system tvi
-_files -W /usr/local/bin/system/launchers tvi
-_files -W /usr/local/lib tvi
-_files -W /usr/local/etc tvi
-_files -W /home/kmiller/.local/share tvi
+
+_tvi() {
+  local -a TVI_DIRS
+  TVI_DIRS=()
+
+  TVI_DIRS=(
+    ~
+    /home/kmiller/.local/share
+    /usr/local/bin
+    /usr/local/bin/system
+    /usr/local/bin/system/launchers
+    /usr/local/lib
+    /usr/local/etc
+  )
+
+  _files -W TVI_DIRS
+}

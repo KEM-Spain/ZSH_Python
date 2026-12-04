@@ -193,7 +193,7 @@ ______EOF
 	fi
 
 	# If not found in cache, run searches and append to the single cache file
-	if ! arr_is_populated "${FLIST}"; then
+	if ! arr_is_populated "FLIST"; then
 		if [[ ${PRODUCTION} == 'false' ]];then	
 			[[ ${VERBOSE} == 'true' ]] && echo "${WHITE_FG}whereis${RESET}: ${FN}" >&2
 			WIS=(${(z)"${(f)$(whereis -b -f ${FN})}"})

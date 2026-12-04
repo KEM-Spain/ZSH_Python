@@ -50,16 +50,18 @@ arr_get_populated_count () {
 }
 
 arr_is_populated () {
-	local -a ARR=(${@})
-	local RC
-	
+	local -a ARR=("${@}")
+	local STR=""
+	local RC=1
+
 	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
 
-	[[ ${#} -eq 0 ]] && echo "${0}: ${RED_FG}requires a quoted argument${RESET} of type <ARRAY> ${#}" >&2
+	[[ ${#ARR} -eq 0 ]] && return 1
 
-	ARR=$(tr -d '[:space:]' <<<${ARR})
+	STR="${(j::)ARR}"
+	STR="${STR//[$' \t\r\n']/}"
 
-	[[ -z ${ARR[@]} ]] && RC=1 || RC=0
+	[[ -n ${STR} ]] && RC=0 || RC=1
 
 	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: RC:${RC}"
 

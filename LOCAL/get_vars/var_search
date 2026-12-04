@@ -1,0 +1,12 @@
+[32m[K48[m[K[36m[K:[m[Ktypeset -A [01;31m[K_FIELD_LEN[m[K=()
+[32m[K451[m[K[36m[K:[m[K	[01;31m[K_FIELD_LEN[m[K[AUTHOR]=$(( [01;31m[K_FIELD_LEN[m[K[AUTHOR] + 2 )) # Add gutter
+[32m[K452[m[K[36m[K:[m[K	[01;31m[K_FIELD_LEN[m[K[AGE]=$(( [01;31m[K_FIELD_LEN[m[K[AGE] + 2 )) # Add gutter
+[32m[K458[m[K[36m[K:[m[K	list_set_header 'printf "%*s %-*s %-*s %-*s" 5 "" ${[01;31m[K_FIELD_LEN[m[K[AGE]} "Age" ${[01;31m[K_FIELD_LEN[m[K[AUTHOR]} "Author" ${[01;31m[K_FIELD_LEN[m[K[TITLE]} "Title"'
+[32m[K459[m[K[36m[K:[m[K	list_set_header 'printf "%*s ${SCOL1_CLR}%-*s${RESET} ${SCOL2_CLR}%*s${RESET} ${SCOL3_CLR}%*s${RESET}" 5 "" ${[01;31m[K_FIELD_LEN[m[K[AGE]} "$(str_unicode_line ${[01;31m[K_FIELD_LEN[m[K[AGE]})" ${[01;31m[K_FIELD_LEN[m[K[AUTHOR]} "$(str_unicode_line ${[01;31m[K_FIELD_LEN[m[K[AUTHOR]})" ${[01;31m[K_FIELD_LEN[m[K[TITLE]} "$(str_unicode_line ${[01;31m[K_FIELD_LEN[m[K[TITLE]})"'
+[32m[K464[m[K[36m[K:[m[K	printf "${BOLD}${WHITE_FG}%4s${RESET}${_MARKER} ${SHADE}${BAR}${ITEM_COLOR}%-${[01;31m[K_FIELD_LEN[m[K[AGE]}s${RESET}${SHADE}${BAR} %-${[01;31m[K_FIELD_LEN[m[K[AUTHOR]}s %-${[01;31m[K_FIELD_LEN[m[K[TITLE]}s${RESET}\n" ${_LIST_NDX} "$(item_decorate ${_LIST_NDX})"  "$(get_field author ${_LIST_NDX})"  "$(get_field title ${_LIST_NDX})"
+[32m[K1448[m[K[36m[K:[m[K		[[ ${#AGETIME} -gt ${[01;31m[K_FIELD_LEN[m[K[AGE]} ]] && [01;31m[K_FIELD_LEN[m[K[AGE]=${#AGETIME}
+[32m[K1449[m[K[36m[K:[m[K		[[ ${#AUTHOR} -gt ${[01;31m[K_FIELD_LEN[m[K[AUTHOR]} ]] && [01;31m[K_FIELD_LEN[m[K[AUTHOR]=${#AUTHOR}
+[32m[K1450[m[K[36m[K:[m[K		[[ ${#TITLE} -gt ${[01;31m[K_FIELD_LEN[m[K[TITLE]} ]] && [01;31m[K_FIELD_LEN[m[K[TITLE]=${#TITLE}
+[32m[K1694[m[K[36m[K:[m[K		[[ ${#AGETIME} -gt ${[01;31m[K_FIELD_LEN[m[K[AGE]} ]] && [01;31m[K_FIELD_LEN[m[K[AGE]=${#AGETIME}
+[32m[K1695[m[K[36m[K:[m[K		[[ ${#AUTHOR} -gt ${[01;31m[K_FIELD_LEN[m[K[AUTHOR]} ]] && [01;31m[K_FIELD_LEN[m[K[AUTHOR]=${#AUTHOR}
+[32m[K1696[m[K[36m[K:[m[K		[[ ${#TITLE} -gt ${[01;31m[K_FIELD_LEN[m[K[TITLE]} ]] && [01;31m[K_FIELD_LEN[m[K[TITLE]=${#TITLE}

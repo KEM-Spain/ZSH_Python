@@ -1,0 +1,166 @@
+#!/usr/bin/zsh
+# Inline ansi
+RESET="\033[m"
+CYAN_FG="\033[36m"
+WHITE_ON_GREY="\033[0m\033[0;1;37;100m"
+
+# Imports
+[[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
+source ${_LIB_DIR}/LIB_INIT.zsh
+_DEPS+=(UTILS.zsh)
+source ${_LIB_DIR}/LIB_DEPS.zsh
+
+# Declarations
+typeset -a _COLORS=()
+typeset -a _TMP=()
+typeset -aU _ALL_VARS=()
+typeset -aU _ASGN_VARS=()
+typeset -aU _DECL_VARS=()
+typeset -aU _REFD_VARS=()
+typeset -aU _UNSD_VARS=()
+
+# Functions
+custom_sort () {
+	local CHAR=""
+
+	CHAR=${1[1,1]}
+
+	case ${CHAR} in
+		_) echo 0;;
+		g) echo 1;;
+		*) echo 2;;
+	esac
+}
+
+var_is_color () {
+	perl -ne 'if ( /^([^=]+)=.*?(?:033|x1b)\[[0-9;]*[mK]/ ) { print "$1\n" } else { exit 1 }' <<<${1}
+}
+
+var_filter () {
+	local ARG=""
+
+	ARG=${1}
+	ARG=$(sed -E "s/(^E_|_FG$|_BG$)//g" <<<${ARG})
+
+	[[ ${BLACKLIST[(i)${ARG}]} -le ${#BLACKLIST} ]] && echo 'true' || echo 'false'
+}
+
+scan_zsh_functions () {
+	local FILE_PATH=""
+	local AWK_SCRIPT=""
+
+	FILE_PATH="${1}"
+	AWK_SCRIPT='
+		/^[[:space:]]*#/ { next }
+
+		!in_fn && $0 ~ /^(function[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*([[:space:]]+[A-Za-z_][A-Za-z0-9_]*)*([[:space:]]*\(\))?[[:space:]]*(\{.*)?$/ {
+			line = $0
+			sub(/^function[[:space:]]+/, "", line)
+			sub(/[[:space:]]*(\(\))?[[:space:]]*(\{.*)?[[:space:]]*(#.*)?$/, "", line)
+			fn_name = line
+			start_line = NR
+			if ($0 ~ /\{[[:space:]]*\}[[:space:]]*(#.*)?$/) {
+				printf "Function:[%s] -> lines %d-%d\n", fn_name, start_line, NR
+				fn_name = ""
+			} else {
+				in_fn = 1
+			}
+			next
+		}
+
+		in_fn && /^\}[[:space:]]*(#.*)?$/ {
+			printf "Function:[%s] -> lines %d-%d\n", fn_name, start_line, NR
+			in_fn = 0
+			fn_name = ""
+		}
+	'
+
+	awk "${AWK_SCRIPT}" "${FILE_PATH}"
+}
+
+
+# Execution
+clear
+
+[[ -z ${1} ]] && echo "${_SCRIPT_TAG} ${RED_FG}Missing argument${RESET}:<ZSH_SCRIPT>" && exit
+[[ ! -e ${1} ]] && echo "${_SCRIPT_TAG} ${RED_FG}File Not Found${RESET}:${1}" && exit
+TARGET_SCRIPT=${1}
+TYPE=$(file -b ${TARGET_SCRIPT})
+
+if [[ ! ${TYPE} =~ 'zsh' && ${TARGET_SCRIPT:e} != 'zsh' ]];then
+	echo "${_SCRIPT_TAG} ${RED_FG}Unsupported file type${RESET}:${TARGET_SCRIPT} (zsh scripts only!)"
+	exit
+fi
+
+while read LINE;do
+	C=$(var_is_color ${LINE})
+	[[ -n ${C} ]] && _COLORS+=${C}
+done < ${TARGET_SCRIPT}
+
+# All
+typeset -aU _ALL_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | grep --color=never -o -P '(([$]{?[[:word:]]+})|.?([[:word:]]+[+]?="))' | sed -E -e 's/^[[:space:]]*//' -e '/^[\x2D\\].*/d' -e 's/([${}\"=\+\;])//g')}")
+
+# Assigned
+# The only valid right side types of the = are number, text in s|d quotes, variable, and left paren
+typeset -aU _ASGN_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | grep --color=never -o -P "((for \w+)|(\w+(=|\+=)([0-9\$\(]|\x22|\x27)))" | sed -E -e 's/(\$|=|\+=).*//' -e 's/for //')}")
+
+# Declared
+typeset -aU _DECL_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | sed -E 's/^[[:space:]]*//' | grep --color=never -oP '^(typeset\s+|local\s+)(\x2D\w+\s+)?\K(.*)' | sed 's/=.*//')}")
+_DECL_VARS=(${=_DECL_VARS}) # Some declarations are stacked horiz - verticalize
+
+#echo "Eliminating blacklisted variables..." >&2
+for V in ${_ALL_VARS};do
+	if [[ ${_COLORS[(i)${V}]} -le ${#_COLORS} ]];then
+		continue # Eliminate colors 
+  elif [[ ${V} =~ "OPTSTR|OPTION|OPTIND" ]];then
+		continue # Eliminate getopts
+	else
+		_TMP+=${V}
+	fi
+done
+_ALL_VARS=(${_TMP}) # Filter out any unecessary elements
+
+(
+HDR="Declared, Assigned, and Referenced"
+echo "${CYAN_FG}${HDR}${RESET}:${TARGET_SCRIPT}"
+echo ${WHITE_FG}$(str_unicode_line ${#HDR})${RESET}
+
+HDR="Declared Variables"
+echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
+echo ${CYAN_FG}$(str_unicode_line ${#HDR})${RESET}
+if arr_is_populated "${_DECL_VARS}";then
+	for L in ${(o)_DECL_VARS};do
+		if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
+			printf "%d %s\n" $(custom_sort ${L}) ${L}
+		fi
+	done | sort -n | sed 's/[0-9] //'
+else
+	echo "None"
+fi
+
+HDR="Assigned Variables"
+echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
+echo $(str_unicode_line ${#HDR})
+if arr_is_populated "${_ASGN_VARS}";then
+	for L in ${(o)_ASGN_VARS};do
+		if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
+			printf "%d %s\n" $(custom_sort ${L}) ${L}
+		fi
+	done | sort -n | sed 's/[0-9] //'
+else
+	echo "None"
+fi
+
+HDR="Referenced Variables"
+echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
+echo $(str_unicode_line ${#HDR})
+if arr_is_populated "${_ALL_VARS}";then
+	for L in ${(o)_ALL_VARS};do
+		if ! arr_in_array "_ASGN_VARS" ${L};then # Not in assigned - designate as referenced
+			printf "%d %s\n" $(custom_sort ${L}) ${L}
+		fi
+	done | sort -n | sed 's/[0-9] //'
+else
+	echo "None"
+fi
+) | mypager

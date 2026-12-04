@@ -79,7 +79,7 @@ typeset -A _YT_STRICT_LIST=(1 strict 2 no-strict)
 # Constants
 _ACTION=download
 _CONT_WIDTH=86
-_CONT_COORDS=(X 9 Y $(center -H -w${_CONT_WIDTH}) H 10 W ${_CONT_WIDTH}) # Continuous box coords
+_CONT_COORDS=(X 9 Y $(center -H -w${_CONT_WIDTH}) H 11 W ${_CONT_WIDTH}) # Continuous box coords
 _DOWNLOAD_DIR=~/Downloads/Torrents/Library/Web
 
 _MAX_CONT_HDR=70 # Continuous box headers
@@ -98,7 +98,7 @@ _FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_FILTE
 
 INF_H=5
 INF_W=$((_CONT_WIDTH - 4 ))
-_INFO_COORDS=(X $(center -X -c"${(kv)_CONT_COORDS}" -h${INF_H}) Y $(center -Y -c"${(kv)_CONT_COORDS}" -w${INF_W}) H ${INF_H} W ${INF_W}) # Info coords
+_INFO_COORDS=(X $(center -X -c"${(kv)_CONT_COORDS}" -h${INF_H} -x1) Y $(center -Y -c"${(kv)_CONT_COORDS}" -w${INF_W}) H ${INF_H} W ${INF_W})
 _MSG_BOX_DISPLAY_AREA=60 # Limit continuous box clearing on Y axis to preserve alert space
 _MSG_AREA_CLEARED=false
 _OBJECT="video"
@@ -451,6 +451,8 @@ download_select () {
 	_FIELD_LEN[AUTHOR]=$(( _FIELD_LEN[AUTHOR] + 2 )) # Add gutter
 	_FIELD_LEN[AGE]=$(( _FIELD_LEN[AGE] + 2 )) # Add gutter
 
+	logit ${_YT_DBG_LOG} "${0}: _FIELD_LEN[AUTHOR]:${_FIELD_LEN[AUTHOR]},_FIELD_LEN[AGE]:${_FIELD_LEN[AGE]}"
+
 	# Set headings
 	list_set_header_init
 	list_set_header 'printf "Found:${WHITE_FG}%-d${RESET} $(str_pluralize video ${#_LIST})\tPlatform:${WHITE_FG}%s${RESET}\tQuery Key:${WHITE_FG}%s${RESET}\tQuery Type:${WHITE_FG}%s${RESET}\tSelected:${WHITE_FG}%s${RESET}\t${_PG}" ${#_LIST} ${_QUERY_OPTS[ENGINE]} ${SEARCHTERM} "${SEARCHTYPE}" $(list_get_selected_count)'
@@ -487,6 +489,7 @@ download_select () {
 		fi
 	done
 
+	# Reset query arrays
 	_LOCAL_LIST=()
 	_SORT_TABLE=()
 	_CANCELLED=()
@@ -1438,6 +1441,7 @@ _parse_rumble () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _RUMBLE_ROWS:${#_RUMBLE_ROWS}"
 
 	NDX=0
+	_FIELD_LEN=()
 	for K in ${(onk)_RUMBLE_ROWS};do # Marshall final data
 		(( NDX++ ))
 		assign_vars 4 ${_RUMBLE_ROWS[${K}]} # URL TITLE DURATION AGE
@@ -1653,6 +1657,7 @@ query_youtube () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} FILTER_LIST:${FILTER_LIST} rows"
 
+	_FIELD_LEN=()
 	for F in ${FILTER_LIST};do # Filter collection
 		TITLE="${${(@s/|/)F}[${YOUTUBE_MAP[title]}]}"
 		URL="${${(@s/|/)F}[${YOUTUBE_MAP[url]}]}"

@@ -1,42 +1,50 @@
 #!/usr/bin/zsh
 # Inline ansi
-BOLD="\033[1m"
-ITALIC="\033[3m"
 RESET="\033[m"
-REVERSE="\033[7m"
-STRIKE="\033[9m"
-UNDER="\033[4m"
-BLACK_BG="\033[40m"
-BLUE_FG="\033[34m"
 CYAN_FG="\033[36m"
-GREEN_FG="\033[32m"
-MAGENTA_FG="\033[35m"
-RED_FG="\033[31m"
-WHITE_FG="\033[37m"
-YELLOW_FG="\033[33m"
-CSR_OFF="\033[?25l"
-CSR_ON="\033[?25h"
 WHITE_ON_GREY="\033[0m\033[0;1;37;100m"
 
 # Imports
 [[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
-source ${_LIB_DIR}/LIB_INIT.zsh # Must be first
-source ${_LIB_DIR}/UTILS.zsh
-source ${_LIB_DIR}/VALIDATE.zsh
-source ${_LIB_DIR}/LIB_DEPS.zsh # Must be last
+source ${_LIB_DIR}/LIB_INIT.zsh
+_DEPS+=(UTILS.zsh)
+source ${_LIB_DIR}/LIB_DEPS.zsh
 
-# Declarations
-typeset -a BLACKLIST=(BOLD ITALIC RESET REVERSE STRIKE UNDER BLACK BLUE CYAN GREEN MAGENTA RED WHITE YELLOW CSR WHITE_ON_GREY LETTER_OPT OPT OPTS OPTION OPTIONS OPTSTR OPTIND)
+# Module Declarations
+typeset -A _FN_RANGES=()
+typeset -a _ALL_HITS=()
+typeset -a _ASGN_HITS=()
+typeset -a _COLORS=()
+typeset -a _DECL_HITS=()
+typeset -a _RAW_LINES=()
+typeset -a _SEARCH_HITS=()
+typeset -a _UNSD_HITS=()
 typeset -aU _ALL_VARS=()
-typeset -aU _DECL_VARS=()
-typeset -aU _REFD_VARS=()
 typeset -aU _ASGN_VARS=()
+typeset -aU _DECL_VARS=()
+typeset -aU _GETOPTS_VARS=()
+typeset -aU _REFD_VARS=()
+typeset -aU _SEEN_SEARCH_KEYS=()
 typeset -aU _UNSD_VARS=()
-typeset -a _TMP=()
+typeset _C=""
+typeset _CLEAN_SRC=""
+typeset _FILE_TYPE=""
+typeset _H=""
+typeset _HDR=""
+typeset _L=""
+typeset _LN=0
+typeset _CODE=""
+typeset _SEARCH_VAR=""
+typeset _STYLE_OPT=""
+typeset _TARGET_SCRIPT=""
+typeset _V=""
+typeset RPT_STYLE=""
 
 # Functions
 custom_sort () {
-	local CHAR=${1[1,1]}
+	local CHAR=""
+
+	CHAR=${1[1,1]}
 
 	case ${CHAR} in
 		_) echo 0;;
@@ -45,28 +53,235 @@ custom_sort () {
 	esac
 }
 
-var_filter () {
-	local ARG=${1}
+var_is_color () {
+	perl -ne 'if ( /^([^=]+)=.*?(?:033|x1b)\[[0-9;]*[mK]/ ) { print "$1\n" } else { exit 1 }' <<<${1}
+}
 
+var_filter () {
+	local ARG=""
+
+	ARG=${1}
 	ARG=$(sed -E "s/(^E_|_FG$|_BG$)//g" <<<${ARG})
 
 	[[ ${BLACKLIST[(i)${ARG}]} -le ${#BLACKLIST} ]] && echo 'true' || echo 'false'
 }
 
+collect_getopts_vars () {
+	local AWK_EXTRACT=""
+	local FILE_PATH=""
+	local TOKEN=""
+	local -a RAW_TOKENS=()
+
+	FILE_PATH="${1}"
+	_GETOPTS_VARS=()
+
+	AWK_EXTRACT='
+		/#--Begin GetOpts--/ { in_go = 1; next }
+		/#--End GetOpts--/ { in_go = 0; next }
+		$0 ~ /^(parse_opts|opt_exists|opt_type|usage)[[:space:]]*\(\)/ { in_fn = 1; next }
+		in_fn && /^\}[[:space:]]*(#.*)?$/ { in_fn = 0; next }
+		in_go || in_fn {
+			line = $0
+			sub(/^[[:space:]]*#.*/, "", line)
+			while (match(line, /\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\b(local|typeset)[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*([A-Za-z_][A-Za-z0-9_]*)/)) {
+				tok = substr(line, RSTART, RLENGTH)
+				if (tok ~ /^(local|typeset)/) {
+					sub(/^(local|typeset)[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*/, "", tok)
+					print tok
+				} else {
+					gsub(/^\$\{|\}$|^\$/, "", tok)
+					print tok
+				}
+				line = substr(line, RSTART + RLENGTH)
+			}
+		}
+	'
+
+	RAW_TOKENS=("${(f)$(awk "${AWK_EXTRACT}" "${FILE_PATH}")}")
+	for TOKEN in "${RAW_TOKENS[@]}";do
+		[[ -n ${TOKEN} ]] && _GETOPTS_VARS+=${TOKEN}
+	done
+}
+
+is_blacklisted () {
+	local NAME=""
+
+	NAME="${1}"
+
+	[[ -z ${NAME} || ${NAME} == "EOF" || ${NAME} =~ '^[0-9]+$' ]] && return 0
+	[[ ${_COLORS[(i)${NAME}]} -le ${#_COLORS} ]] && return 0
+	[[ ${_GETOPTS_VARS[(i)${NAME}]} -le ${#_GETOPTS_VARS} ]] && return 0
+	[[ ${#BLACKLIST} -gt 0 && $(var_filter "${NAME}") == "true" ]] && return 0
+
+	return 1
+}
+
+filter_var_list () {
+	local ITEM=""
+	local -a KEPT=()
+
+	for ITEM in "${@}";do
+		is_blacklisted "${ITEM}" || KEPT+=${ITEM}
+	done
+
+	print -rl -- "${KEPT[@]}"
+}
+
+scan_zsh_functions () {
+	local AWK_SCRIPT=""
+	local FILE_PATH=""
+	local FN_NAME=""
+	local FN_RANGE=""
+
+	FILE_PATH="${1}"
+	AWK_SCRIPT='
+		/^[[:space:]]*#/ { next }
+		/^[[:space:]]*EOF[[:space:]]*$/ { next }
+
+		!in_fn && $0 ~ /^(function[[:space:]]+[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(\))[[:space:]]*(\{.*)?$/ {
+			line = $0
+			sub(/^function[[:space:]]+/, "", line)
+			sub(/[[:space:]]*(\(\))?[[:space:]]*(\{.*)?[[:space:]]*(#.*)?$/, "", line)
+			fn_name = line
+			start_line = NR
+			if ($0 ~ /\{[[:space:]]*\}[[:space:]]*(#.*)?$/) {
+				printf "%s\t%d-%d\n", fn_name, start_line, NR
+				fn_name = ""
+			} else {
+				in_fn = 1
+			}
+			next
+		}
+
+		in_fn && /^\}[[:space:]]*(#.*)?$/ {
+			printf "%s\t%d-%d\n", fn_name, start_line, NR
+			in_fn = 0
+			fn_name = ""
+		}
+	'
+
+	_FN_RANGES=()
+	while IFS=$'\t' read -r FN_NAME FN_RANGE;do
+		if [[ -n ${FN_NAME} && -n ${FN_RANGE} && ${FN_NAME} != "EOF" ]];then
+			_FN_RANGES[${FN_NAME}]="${FN_RANGE}"
+		fi
+	done < <(awk "${AWK_SCRIPT}" "${FILE_PATH}")
+}
+
+line_to_func () {
+	local END_LINE=0
+	local FN_NAME=""
+	local LINE_NUM=0
+	local RANGE=""
+	local RAW_LINE=""
+	local START_LINE=0
+
+	RAW_LINE="${1}"
+	LINE_NUM=${RAW_LINE//[^0-9]/}
+	[[ -z ${LINE_NUM} ]] && echo "<global>" && return 0
+
+	for FN_NAME RANGE in ${(kv)_FN_RANGES};do
+		START_LINE=${RANGE%-*}
+		END_LINE=${RANGE#*-}
+		if [[ ${LINE_NUM} -ge ${START_LINE} && ${LINE_NUM} -le ${END_LINE} ]];then
+			echo "${FN_NAME}"
+			return 0
+		fi
+	done
+
+	echo "<global>"
+	return 0
+}
+
+format_hits () {
+	local FILTER_MODE=""
+	local FUNC_NAME=""
+	local ITEM=""
+	local KIND_TAG=""
+	local LINE_PART=0
+	local SORT_KEY=0
+	local VAR_NAME=""
+	local VIEW_MODE=""
+	local -a MATCHED=()
+
+	FILTER_MODE="${1}"
+	VIEW_MODE="${2}"
+	for ITEM in "${(@)argv[3,-1]}";do
+		KIND_TAG=""
+		if [[ ${ITEM} == *:* ]];then
+			if [[ ${ITEM%%:*} == "DECL" || ${ITEM%%:*} == "ASGN" || ${ITEM%%:*} == "REFD" ]];then
+				KIND_TAG="${ITEM%%:*}"
+				ITEM="${ITEM#*:}"
+			fi
+		fi
+		VAR_NAME=${ITEM%%:*}
+		VAR_NAME=${VAR_NAME%%\[*}
+		LINE_PART=${ITEM#*:}
+		LINE_PART=${LINE_PART//[^0-9]/}
+		[[ -z ${VAR_NAME} || -z ${LINE_PART} ]] && continue
+
+		if [[ ${FILTER_MODE} == "search_var" ]];then
+			[[ ${VAR_NAME} != ${_SEARCH_VAR} ]] && continue
+		else
+			is_blacklisted "${VAR_NAME}" && continue
+		fi
+
+		if [[ ${FILTER_MODE} == "all_filtered" ]];then
+			if ! arr_in_array "_ALL_VARS" "${VAR_NAME}";then
+				continue
+			fi
+		elif [[ ${FILTER_MODE} == "decl_filtered" ]];then
+			if ! arr_in_array "_DECL_VARS" "${VAR_NAME}";then
+				continue
+			fi
+		elif [[ ${FILTER_MODE} == "asgn_filtered" ]];then
+			if ! arr_in_array "_ASGN_VARS" "${VAR_NAME}";then
+				continue
+			fi
+		elif [[ ${FILTER_MODE} == "refd_filtered" ]];then
+			if ! arr_in_array "_REFD_VARS" "${VAR_NAME}";then
+				continue
+			fi
+		elif [[ ${FILTER_MODE} == "unsd_filtered" ]];then
+			if ! arr_in_array "_UNSD_VARS" "${VAR_NAME}";then
+				continue
+			fi
+		fi
+		FUNC_NAME=$(line_to_func ${LINE_PART})
+		[[ ${FUNC_NAME} == "EOF" ]] && FUNC_NAME="<global>"
+		SORT_KEY=$(custom_sort ${VAR_NAME})
+		if [[ -n ${KIND_TAG} ]];then
+			MATCHED+="${SORT_KEY}|${VAR_NAME}|${LINE_PART}|line ${LINE_PART}|${FUNC_NAME}|[${KIND_TAG}]"
+		else
+			MATCHED+="${SORT_KEY}|${VAR_NAME}|${LINE_PART}|line ${LINE_PART}|${FUNC_NAME}|"
+		fi
+	done
+
+	if [[ ${#MATCHED} -gt 0 ]];then
+		if [[ ${VIEW_MODE} == "function" ]];then
+			printf '%s\n' "${MATCHED[@]}" | sort -t'|' -k5,5 -k3,3h -k1,1h -k2,2 | awk -F'|' '{if ($6 != "") printf "%-24s %-28s %-10s %s\n", $5, $2, $4, $6; else printf "%-24s %-28s %s\n", $5, $2, $4}'
+		else
+			printf '%s\n' "${MATCHED[@]}" | sort -t'|' -k3,3h -k1,1h -k2,2 | awk -F'|' '{if ($6 != "") printf "%-28s %-10s %-24s %s\n", $2, $4, $5, $6; else printf "%-28s %-10s %s\n", $2, $4, $5}'
+		fi
+	else
+		echo "None"
+	fi
+}
+
 #--Begin GetOpts--
-local -a OPTIONS
-local OPTION
-local DESC
+local -a OPTIONS=()
+local OPTION=""
+local DESC=""
 
 read -r -d '' DESC<<EOF
-Introspect scripts to expose variables
+Show variable usage and locations (optional search term for a specific variable)
 EOF
 
 parse_opts () {
 	local OPTS=${@}
-	local -a OPTSTR
-	local LETTER_OPT
-	local O
+	local -a OPTSTR=()
+	local LETTER_OPT=""
+	local O=0
 
 	for O in {1..${#OPTS}};do
 		[[ ${OPTS[${O}]} =~ '[A-Za-z]' ]] && LETTER_OPT=${OPTS[${O}]}
@@ -79,7 +294,7 @@ parse_opts () {
 
 opt_exists () {
 	local OPT=${1}
-	[[ $(( $OPTIONS[(Ie)${OPT}] )) -ne 0 ]] && return 0 || return 1
+	[[ $(( ${OPTIONS[(Ie)${OPT}]} )) -ne 0 ]] && return 0 || return 1
 }
 
 opt_type () {
@@ -99,159 +314,192 @@ usage () {
 
 	tabs 5
 	(
-	echo -e "\n${WHITE_FG}\nUsage${RESET}: ${_SCRIPT} ${WHITE_FG}[${RESET}${OPTS}${WHITE_FG}]${RESET} $(opt_type f)\n"
+	echo -e "\n${WHITE_FG}\nUsage${RESET}: ${_SCRIPT} ${WHITE_FG}[${RESET}${OPTS}${WHITE_FG}]${RESET} <FILE> [VAR_NAME]\n"
 	echo -e "${WHITE_FG}-H${RESET} help"
 	echo -e "${WHITE_FG}-D${RESET} debug (repeats increase level)"
-	echo -e "${WHITE_FG}-d${RESET} detail view"
-	echo -e "${WHITE_FG}-O $(opt_type O)${RESET} $(opt_type O) requires an argument"
+	echo -e "${WHITE_FG}-s${RESET} reporting style: [line|function] Default:line" 
 	echo -e "\n${WHITE_FG}DESC${RESET}:${DESC}"
 	) >&2
 
-	exit_leave ${PENDING_MSGS}
+	exit_leave $(err_msg_exit "${PENDING_MSGS}")
 }
 
-OPTSTR=":HDd"
+OPTSTR=":HDs:"
 OPTIND=0
 
-DETAIL=false
+RPT_STYLE="line"
+_STYLE_OPT=""
 
 while getopts ${OPTSTR} OPTION;do
-	case $OPTION in
+	case ${OPTION} in
      H) usage;;
      D) dbg_set_level;;
-     d) DETAIL=true;;
+     s) _STYLE_OPT=${OPTARG};;
      :) print -u2 "${_SCRIPT_TAG} ${BOLD}${RED_FG}Option error${RESET}: -${OPTARG} requires an argument"; usage;;
     \?) print -u2 "${_SCRIPT_TAG} ${BOLD}${RED_FG}Unknown option${RESET} - ${OPTARG}"; usage;;
 	esac
 	[[ ${OPTION} != 'D' ]] && OPTIONS+=${OPTION}
 done
-shift $((OPTIND -1))
+shift $(( OPTIND -1 ))
 #--End GetOpts--
 
-# Execute
+# Execution
 clear
 
-[[ -z ${1} ]] && echo "${_SCRIPT_TAG} ${RED_FG}Missing argument${RESET}:<ZSH_SCRIPT>" && exit
-[[ ! -e ${1} ]] && echo "${_SCRIPT_TAG} ${RED_FG}File Not Found${RESET}:${1}" && exit
-TARGET_SCRIPT=${1}
-TYPE=$(file -b ${TARGET_SCRIPT})
-[[ ! ${TYPE} =~ 'zsh' && ${TARGET_SCRIPT:e} != 'zsh' ]] && echo "${_SCRIPT_TAG} ${RED_FG}Unsupported file type${RESET}:${TARGET_SCRIPT} (zsh scripts only!)" && exit
+[[ -z ${1} ]] && usage "Missing argument:<FILE>"
+[[ ! -e ${1} ]] && exit_leave $(err_msg_exit "File Not Found:${1}")
 
-# All
-_ALL_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | grep --color=never -o -P '(([$]{?[[:word:]]+})|.?([[:word:]]+[+]?="))' | sed -E -e 's/^[[:space:]]*//' -e '/^[\x2D\\].*/d' -e 's/([${}\"=\+\;])//g')}")
+if [[ -n ${_STYLE_OPT} ]];then
+	[[ ${_STYLE_OPT} =~ "line|function" ]] && RPT_STYLE=${_STYLE_OPT} || exit_leave $(err_msg_exit "Invalid style:${_STYLE_OPT}")
+fi
+
+_TARGET_SCRIPT=${1}
+_SEARCH_VAR=${2#\$}
+_SEARCH_VAR=${_SEARCH_VAR#\{}
+_SEARCH_VAR=${_SEARCH_VAR%\}}
+_FILE_TYPE=$(file -b ${_TARGET_SCRIPT})
+
+tcup 0 0;echo "Processing..."
+scan_zsh_functions ${_TARGET_SCRIPT}
+collect_getopts_vars ${_TARGET_SCRIPT}
+
+_RAW_LINES=("${(f)$(<${_TARGET_SCRIPT})}")
+for _L in "${_RAW_LINES[@]}";do
+	_C=$(var_is_color ${_L})
+	[[ -n ${_C} ]] && _COLORS+=${_C}
+done
+
+# Strip comments up front while keeping exact line numbers as NR:line
+_CLEAN_SRC=$(awk '
+	{
+		line = $0
+		if (line ~ /^[[:space:]]*#/) { printf "%d:\n", NR; next }
+		in_s = 0; in_d = 0; out = ""
+		for (i = 1; i <= length(line); i++) {
+			ch = substr(line, i, 1)
+			prev = (i > 1) ? substr(line, i - 1, 1) : ""
+			if (ch == "'"'"'" && !in_d && prev != "\\") in_s = !in_s
+			else if (ch == "\"" && !in_s && prev != "\\") in_d = !in_d
+			else if (ch == "#" && !in_s && !in_d) {
+				if (i == 1 || substr(line, i - 1, 1) ~ /[[:space:]]/) break
+			}
+			out = out ch
+		}
+		printf "%d:%s\n", NR, out
+	}
+' "${_TARGET_SCRIPT}")
+
+# All (extract hits per line and attach original line number, including associative/array subscripts)
+_ALL_HITS=("${(f)$(printf '%s\n' "${_CLEAN_SRC}" | while IFS=':' read -r _LN _CODE;do
+	[[ -z ${_CODE} ]] && continue
+	printf '%s\n' "${_CODE}" | grep --color=never -o -P '(([$]{?[[:word:]]+(\[[^\]]+\])?)|((?<![[:word:]-])[[:word:]]+(\[[^\]]+\])?[+]?=))' | grep -v -E '^-+[^=]*=' | sed -E -e 's/\[[^]]*\]//g' -e 's/^[[:space:]]*//' -e '/^[\x2D\\].*/d' -e 's/([${}\"=\+\;])//g' -e '/^EOF$/d' | sed -E "s/^(.+)$/\1:${_LN}/"
+done)}")
+typeset -aU _ALL_VARS=("${(f)$(printf '%s\n' "${_ALL_HITS[@]}" | sed -E -e 's/:[0-9]*$//' -e '/^EOF$/d')}")
 
 # Assigned
-# The only valid right side types of the = are number, text in s|d quotes, variable, and left paren
-_ASGN_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | grep --color=never -o -P "((for \w+)|(\w+(=|\+=)([0-9\$\(]|\x22|\x27)))" | sed -E -e 's/(\$|=|\+=).*//' -e 's/for //')}")
+_ASGN_HITS=("${(f)$(printf '%s\n' "${_CLEAN_SRC}" | while IFS=':' read -r _LN _CODE;do
+	[[ -z ${_CODE} ]] && continue
+	printf '%s\n' "${_CODE}" | grep --color=never -o -P '((for\s+[A-Za-z_][A-Za-z0-9_]*\s+in\b)|((?<![\w.-])[A-Za-z_][A-Za-z0-9_]*(\[[^\]]+\])?(=|\+=)))' | grep -v -E '^-+[^=]*=' | sed -E -e 's/\[[^]]*\]//g' -e 's/\s+in\b.*//' -e 's/(\$|=|\+=).*//' -e 's/^for\s+//' -e 's/([${}\"=\+\;])//g' -e '/^EOF$/d' | sed -E "s/^(.+)$/\1:${_LN}/"
+done)}")
+typeset -aU _ASGN_VARS=("${(f)$(printf '%s\n' "${_ASGN_HITS[@]}" | sed -E -e 's/:[0-9]*$//' -e '/^EOF$/d')}")
 
 # Declared
-_DECL_VARS=("${(f)$(grep -v '^#' ${TARGET_SCRIPT} | sed -E 's/^[[:space:]]*//' | grep --color=never -oP '^(typeset\s+|local\s+)(\x2D\w+\s+)?\K(.*)' | sed 's/=.*//')}")
-_DECL_VARS=(${=_DECL_VARS}) # Some declarations are stacked horiz - verticalize
+_DECL_HITS=("${(f)$(printf '%s\n' "${_CLEAN_SRC}" | grep --color=never -P '^[0-9]+:[[:space:]]*(typeset\s+|local\s+)(\x2D\w+\s+)?' | sed -E -e 's/^([0-9]+):[[:space:]]*(typeset\s+|local\s+)(\x2D\w+\s+)?(.*)/\4:\1/' -e 's/=.*(:[0-9]+)$/\1/' -e 's/([${}\"=\+\;])//g' -e '/^EOF:[0-9]+$/d')}")
+typeset -aU _DECL_VARS=("${(f)$(printf '%s\n' "${_DECL_HITS[@]}" | sed -E -e 's/:[0-9]*$//' -e '/^EOF$/d')}")
+_DECL_VARS=(${=_DECL_VARS})
 
-for V in ${_ALL_VARS};do
-	[[ $(var_filter ${V}) == 'true' ]] && continue
-	_TMP+=${V}
+_ALL_VARS=("${(f)$(filter_var_list "${_ALL_VARS[@]}")}")
+_DECL_VARS=("${(f)$(filter_var_list "${_DECL_VARS[@]}")}")
+_ASGN_VARS=("${(f)$(filter_var_list "${_ASGN_VARS[@]}")}")
+
+# Referenced (in _ALL_VARS, but neither declared in _DECL_VARS nor assigned in _ASGN_VARS)
+for _V in ${_ALL_VARS};do
+	if ! arr_in_array "_DECL_VARS" "${_V}" && ! arr_in_array "_ASGN_VARS" "${_V}";then
+		_REFD_VARS+=${_V}
+	fi
 done
-_ALL_VARS=(${_TMP}) # Filter out any unecessary elements
 
-if [[ ${DETAIL} == 'false' ]];then
-	# Summary View
-	(
-	HDR="Declared, Assigned, and Referenced"
-	echo "${CYAN_FG}${HDR}${RESET}:${TARGET_SCRIPT}"
-	echo ${WHITE_FG}$(str_unicode_line ${#HDR})${RESET}
-
-	HDR="Declared Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo ${CYAN_FG}$(str_unicode_line ${#HDR})${RESET}
-	if arr_is_populated "${_DECL_VARS}";then
-		for L in ${(o)_DECL_VARS};do
-			if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
-				printf "%d %s\n" $(custom_sort ${L}) ${L}
-			fi
-		done | sort -n | sed 's/[0-9] //'
-	else
-		echo "None"
+# Unused (declared or assigned, but never referenced in _ALL_VARS)
+for _V in ${_DECL_VARS} ${_ASGN_VARS};do
+	if ! arr_in_array "_ALL_VARS" "${_V}";then
+		_UNSD_VARS+=${_V}
 	fi
+done
 
-	HDR="Assigned Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo $(str_unicode_line ${#HDR})
-	if arr_is_populated "${_ASGN_VARS}";then
-		for L in ${(o)_ASGN_VARS};do
-			if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
-				printf "%d %s\n" $(custom_sort ${L}) ${L}
-			fi
-		done | sort -n | sed 's/[0-9] //'
-	else
-		echo "None"
-	fi
+_UNSD_HITS=("${_DECL_HITS[@]}" "${_ASGN_HITS[@]}")
 
-	HDR="Referenced Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo $(str_unicode_line ${#HDR})
-	if arr_is_populated "${_ALL_VARS}";then
-		for L in ${(o)_ALL_VARS};do
-			if ! arr_in_array "_ASGN_VARS" ${L};then # Not in assigned - designate as referenced
-				printf "%d %s\n" $(custom_sort ${L}) ${L}
-			fi
-		done | sort -n | sed 's/[0-9] //'
-	else
-		echo "None"
-	fi
-	) | mypager
+(
+tcup 0 0;tput el;
+if [[ -n ${_SEARCH_VAR} ]];then
+	_HDR="Instances of ${_SEARCH_VAR} (${RPT_STYLE})"
+	echo "${CYAN_FG}${_HDR}${RESET}:${_TARGET_SCRIPT}"
+	echo ${WHITE_FG}$(str_unicode_line ${#_HDR})${RESET}
+
+	_SEEN_SEARCH_KEYS=()
+	_SEARCH_HITS=()
+	for _H in "${_DECL_HITS[@]}";do
+		[[ -z ${_H} ]] && continue
+		if [[ ${_SEEN_SEARCH_KEYS[(i)${_H}]} -gt ${#_SEEN_SEARCH_KEYS} ]];then
+			_SEEN_SEARCH_KEYS+=${_H}
+			_SEARCH_HITS+="DECL:${_H}"
+		fi
+	done
+	for _H in "${_ASGN_HITS[@]}";do
+		[[ -z ${_H} ]] && continue
+		if [[ ${_SEEN_SEARCH_KEYS[(i)${_H}]} -gt ${#_SEEN_SEARCH_KEYS} ]];then
+			_SEEN_SEARCH_KEYS+=${_H}
+			_SEARCH_HITS+="ASGN:${_H}"
+		fi
+	done
+	for _H in "${_ALL_HITS[@]}";do
+		[[ -z ${_H} ]] && continue
+		if [[ ${_SEEN_SEARCH_KEYS[(i)${_H}]} -gt ${#_SEEN_SEARCH_KEYS} ]];then
+			_SEEN_SEARCH_KEYS+=${_H}
+			_SEARCH_HITS+="REFD:${_H}"
+		fi
+	done
+
+	format_hits "search_var" "${RPT_STYLE}" "${_SEARCH_HITS[@]}"
 else
-	# TODO: grep line number and matches into an array so ansi won't interfere with display formatting
-	(
-	# Detail View
-	HDR="Declared Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo ${CYAN_FG}$(str_unicode_line ${#HDR})${RESET}
+	_HDR="Declared, Assigned, Referenced, and Unused (${RPT_STYLE})"
+	echo "${CYAN_FG}${_HDR}${RESET}:${_TARGET_SCRIPT}"
+	echo ${WHITE_FG}$(str_unicode_line ${#_HDR})${RESET}
+
+	_HDR="Declared Variables"
+	echo "\n${WHITE_ON_GREY}${_HDR}${RESET}"
+	echo ${CYAN_FG}$(str_unicode_line ${#_HDR})${RESET}
 	if arr_is_populated "${_DECL_VARS}";then
-		for L in ${(o)_DECL_VARS};do
-			if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
-				grep --color=never ${L} ${TARGET_SCRIPT} | grep --color=always -P "typeset" | sort -t' ' -k2
-			fi
-		done
+		format_hits "decl_filtered" "${RPT_STYLE}" "${_DECL_HITS[@]}"
 	else
 		echo "None"
 	fi
 
-	HDR="Assigned Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo $(str_unicode_line ${#HDR})
+	_HDR="Assigned Variables"
+	echo "\n${WHITE_ON_GREY}${_HDR}${RESET}"
+	echo $(str_unicode_line ${#_HDR})
 	if arr_is_populated "${_ASGN_VARS}";then
-		for L in ${(o)_ASGN_VARS};do
-			if arr_in_array "_ALL_VARS" ${L};then # Limit to values in master list
-				echo "\n${MAGENTA_FG}${L}${RESET}"
-				REGEX="^.*\b\K${L}"
-				grep --color=always -n -w -P ${REGEX} ${TARGET_SCRIPT} | tr -s '[:space:]'
-			fi
-		done
+		format_hits "asgn_filtered" "${RPT_STYLE}" "${_ASGN_HITS[@]}"
 	else
 		echo "None"
 	fi
 
-	HDR="Referenced Variables"
-	echo "\n${WHITE_ON_GREY}${HDR}${RESET}"
-	echo $(str_unicode_line ${#HDR})
-	if arr_is_populated "${_ALL_VARS}";then
-		for L in ${(o)_ALL_VARS};do
-			if ! arr_in_array "_ASGN_VARS" ${L};then # Not in assigned - designate as referenced
-				if validate_is_number ${L};then
-					echo "\n${MAGENTA_FG}${L}${RESET}"
-					REGEX="=[$]{?[0-9]+}[}:]?"
-					grep --color=always -n -P ${REGEX} ${TARGET_SCRIPT} | tr -s '[:space:]'
-				else
-					echo "\n${MAGENTA_FG}${L}${RESET}"
-					REGEX="^.*\K${L}"
-					grep --color=always -n -w -P ${REGEX} ${TARGET_SCRIPT} | tr -s '[:space:]' 
-					#grep --color=never -w -P ${L} ${TARGET_SCRIPT} | sort -u | grep --color=always -n -w ${L} ${TARGET_SCRIPT} | tr -s '[:space:]' 
-				fi
-			fi
-		done
+	_HDR="Referenced Variables"
+	echo "\n${WHITE_ON_GREY}${_HDR}${RESET}"
+	echo $(str_unicode_line ${#_HDR})
+	if arr_is_populated "${_REFD_VARS}";then
+		format_hits "refd_filtered" "${RPT_STYLE}" "${_ALL_HITS[@]}"
 	else
 		echo "None"
 	fi
-	) | mypager
+
+	if arr_is_populated "${_UNSD_VARS}";then
+		_HDR="Unused Variables"
+		echo "\n${WHITE_ON_GREY}${_HDR}${RESET}"
+		echo $(str_unicode_line ${#_HDR})
+		format_hits "unsd_filtered" "${RPT_STYLE}" "${_UNSD_HITS[@]}"
+	fi
 fi
+[[ -n ${_SEARCH_VAR} ]] && echo "[${WHITE_ON_GREY}code lines${RESET}]" && grep -n ${_SEARCH_VAR} ${_TARGET_SCRIPT}
+) | mypager
+
+exit_leave

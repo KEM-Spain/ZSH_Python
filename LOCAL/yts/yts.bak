@@ -79,7 +79,7 @@ typeset -A _YT_STRICT_LIST=(1 strict 2 no-strict)
 # Constants
 _ACTION=download
 _CONT_WIDTH=86
-_CONT_COORDS=(X 9 Y $(center -H -w${_CONT_WIDTH}) H 10 W ${_CONT_WIDTH}) # Continuous box coords
+_CONT_COORDS=(X 9 Y $(center -H -w${_CONT_WIDTH}) H 11 W ${_CONT_WIDTH}) # Continuous box coords
 _DOWNLOAD_DIR=~/Downloads/Torrents/Library/Web
 
 _MAX_CONT_HDR=70 # Continuous box headers
@@ -98,7 +98,7 @@ _FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_FILTE
 
 INF_H=5
 INF_W=$((_CONT_WIDTH - 4 ))
-_INFO_COORDS=(X $(center -X -c"${(kv)_CONT_COORDS}" -h${INF_H}) Y $(center -Y -c"${(kv)_CONT_COORDS}" -w${INF_W}) H ${INF_H} W ${INF_W}) # Info coords
+_INFO_COORDS=(X $(center -X -c"${(kv)_CONT_COORDS}" -h${INF_H} -x1) Y $(center -Y -c"${(kv)_CONT_COORDS}" -w${INF_W}) H ${INF_H} W ${INF_W})
 _MSG_BOX_DISPLAY_AREA=60 # Limit continuous box clearing on Y axis to preserve alert space
 _MSG_AREA_CLEARED=false
 _OBJECT="video"
@@ -332,7 +332,7 @@ action_do () {
 								msg_box -C -jl "${LINE_COLOR}${MSG}<N>"
 								;;
 							*)	MSG=$(str_word_clip ${LOG_LINE} ${_MAX_MSG_LEN})
-									MSG="$(str_rpad ${MSG} $(( _MAX_MSG_LEN - 1 )))"
+									MSG="$(str_rpad ${MSG} $(( _MAX_MSG_LEN - 2 )))"
 									cont_clear_msg_area
 									tcup $(( _INFO_COORDS[X] + _INFO_COORDS[H] + 2 )) ${_INFO_COORDS[Y]}
 									printf "${WHITE_ON_GREY}%s${RESET}" ${MSG}
@@ -450,6 +450,8 @@ download_select () {
 
 	_FIELD_LEN[AUTHOR]=$(( _FIELD_LEN[AUTHOR] + 2 )) # Add gutter
 	_FIELD_LEN[AGE]=$(( _FIELD_LEN[AGE] + 2 )) # Add gutter
+
+	logit ${_YT_DBG_LOG} "${0}: _FIELD_LEN[AUTHOR]:${_FIELD_LEN[AUTHOR]},_FIELD_LEN[AGE]:${_FIELD_LEN[AGE]}"
 
 	# Set headings
 	list_set_header_init
@@ -1917,6 +1919,7 @@ shift $(( OPTIND  - 1 ))
 #--End GetOpts--
 
 # Execution
+# TODO: _FIELD_LEN is distorted on certain queries - possibly after custom menu queries
 [[ ${_DEBUG} -eq 0 ]] && do_smcup
 [[ -n ${WEB_OPT} ]] && open_website ${WEB_OPT} && exit_leave
 
