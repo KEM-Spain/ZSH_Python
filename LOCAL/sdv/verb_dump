@@ -1,0 +1,14 @@
+#!/usr/bin/zsh
+
+_DO_QUERY=${PWD}/do_query
+
+#Execution
+if [[ ${#} -eq 0 ]];then
+	echo "Missing arg: <VERB>"
+	exit
+else
+	VERB=${1}
+fi
+
+${_DO_QUERY} -d '|' "select * from spanish_verb where verb = '${VERB}'"
+${_DO_QUERY} -d '|' "select * from spanish_tense where verb = '${VERB}'"

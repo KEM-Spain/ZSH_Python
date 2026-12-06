@@ -1,0 +1,170 @@
+#!/usr/bin/zsh
+# Declarations
+typeset -A _TENSE_DEFS
+typeset -A _QUESTION_INDEX
+typeset -a _QUESTION_TEXT
+typeset -a _MSGS
+typeset -A _QUESTIONS=()
+typeset -A _ANSWERS=()
+typeset -A _TENSES=()
+
+# Constants
+_QUESTIONS=/home/kmiller/Code/LOCAL/sdb/flash/test_questions
+_TENSES=/home/kmiller/Code/LOCAL/sdb/flash/tense_defs
+
+# Imports
+[[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
+source ${_LIB_DIR}/LIB_INIT.zsh # Must be first
+source ${_LIB_DIR}/UTILS.zsh
+source ${_LIB_DIR}/ARRAY.zsh
+source ${_LIB_DIR}/ERROR.zsh
+source ${_LIB_DIR}/LIB_DEPS.zsh # Must be last
+
+#--Begin GetOpts--
+local -a OPTIONS
+local OPTION
+local DESC
+
+read -r -d '' DESC<<EOF
+Generate random series of questions
+\tto test knowledge of spanish subjunctive
+\tversus indicative mood
+EOF
+
+parse_opts () {
+	local OPTS=${@}
+	local -a OPTSTR
+	local LETTER_OPT
+	local O
+
+	for O in {1..${#OPTS}};do
+		[[ ${OPTS[${O}]} =~ '[a-z]' ]] && LETTER_OPT=${OPTS[${O}]}
+		[[ ${O} -eq 1 && ${OPTS[${O}]} == ":" ]] && continue
+		[[ ${O} -gt 1 && ${OPTS[${O}]} == ":" ]] && OPTSTR+=$(opt_type ${LETTER_OPT}) && continue
+		OPTSTR+="-${OPTS[${O}]}"
+	done
+	echo ${OPTSTR}
+}
+
+opt_exists () {
+	local OPT=${1}
+	[[ $(( $OPTIONS[(Ie)${OPT}] )) -ne 0 ]] && return 0 || return 1
+}
+
+opt_type () {
+	local OPT=${1}
+	case ${OPT} in
+		d) echo "<DIR>";;
+		f) echo "<FILE>";;
+		t) echo "<FILE_TYPE>";;
+	esac
+}
+
+usage () {
+	local -a PENDING__MSGSS=(${@})
+	local OPTS=$(parse_opts ${OPTSTR})
+
+	[[ ${_SMCUP} == 'true' ]] && do_rmcup
+
+	tabs 5
+	(
+	echo -e "\n${WHITE_FG}\nUsage${RESET}: ${_SCRIPT} ${WHITE_FG}[${RESET}${OPTS}${WHITE_FG}]${RESET}\n"
+	echo -e "${WHITE_FG}-H${RESET} help"
+	echo -e "${WHITE_FG}-D${RESET} debug (repeats increase level)"
+	echo -e "\n${WHITE_FG}DESC${RESET}:${DESC}"
+	) >&2
+
+	exit_leave $(err_msg_exit "${PENDING__MSGSS}")
+}
+
+OPTSTR=":HD"
+OPTIND=0
+
+while getopts ${OPTSTR} OPTION;do
+	case $OPTION in
+     H) usage;;
+     D) dbg_set_level;;
+     :) print -u2 "${RED_FG}${_SCRIPT}${RESET}: option: -${OPTARG} requires an argument"; usage;;
+    \?) print -u2 "${RED_FG}${_SCRIPT}${RESET}: unknown option -${OPTARG}"; usage;;
+	esac
+	[[ ${OPTION} != 'D' ]] && OPTIONS+=${OPTION}
+done
+shift $((OPTIND -1))
+#--End GetOpts--
+
+# Execution
+#[[ ${_DEBUG} -eq 0 ]] && do_smcup
+
+while read LINE;do
+	K=$(cut -d '|' -f1 <<<${LINE})
+	V=$(cut -d '|' -f3- <<<${LINE})
+	_TENSE_DEFS[${K}]=${V}
+done < ${_TENSES}
+
+#for K in ${(k)_TENSE_DEFS};do
+#	printf "KEY:%s\n" ${K}
+#	printf "VAL:%s\n" ${_TENSE_DEFS[${K}]}
+#done
+
+_QUESTIONS_LEN=1
+while read LINE;do
+	[[ ${LINE} =~ "^Q:" ]] && _QUESTION_TEXT+=${LINE[3,-1]}
+	((_QUESTIONS_LEN++))
+done < ${_QUESTIONS}
+
+#for L in ${_QUESTION_TEXT};do
+#	printf "%s\n" ${L}
+#done
+ 
+NDX=${RANDOM}
+SEQ=1
+Q_CNT=0
+for ((L=1; L<_QUESTIONS_LEN; L++));do
+	if [[ $((${L} % 3)) -eq 0 ]];then
+		_QUESTION_INDEX[Q${NDX}_A]=${_QUESTION_TEXT[${L}]}
+		NDX=${RANDOM}
+		SEQ=1
+		((Q_CNT++))
+	else
+		_QUESTION_INDEX[Q${NDX}_${SEQ}]=${_QUESTION_TEXT[${L}]}
+		((SEQ++))
+	fi
+done
+#
+#((NDX--))
+#_MSGS_W=100
+#_MSGS_H=6
+#K_CNT=1
+#
+#for K in ${(onk)_QUESTION_INDEX};do
+#	tcup 0 0
+#	echo "${WHITE_FG}${K_CNT}${RESET} of ${WHITE_FG}${Q_CNT}${RESET}"
+#	if [[ ! ${K} =~ '_A' ]];then
+#		_MSG_READY=false
+#		[[ ! "${_QUESTION_INDEX[${K}]}" =~ 'ANSWER' ]] && Q="${_QUESTION_INDEX[${K}]}"
+#		[[ "${_QUESTION_INDEX[${K}]}" =~ 'ANSWER' ]] && A="${_QUESTION_INDEX[${K}]}"
+#		continue
+#	else
+#		_MSG_READY=true
+#	fi
+#
+#	A=$(sed -E -e 's/ANSWER://' -e 's/\:>/>/' <<<${A})
+#
+#	if [[ ${_MSG_READY} == 'true' ]];then
+#		msg_box -c -q -p -x2 -y1 -w${_MSGS_W} -h${_MSGS_H} "${Q}|${A}"
+#	fi
+#
+#	[[ ${_MSG_KEY} == 'q' ]] && exit_leave
+#
+#	if [[ ${K} =~ '_A' ]];then
+#		_MSGS="<w>${_QUESTION_INDEX[${K}]}<N>|"
+#		_MSGS+=$(echo ${_TENSE_DEFS[${_QUESTION_INDEX[${K}]}]} | fold -w70 -s | sed 's/$/|/g')
+#		msg_box -q -p -x10 -y1 -w${_MSGS_W} ${_MSGS}
+#		[[ ${_MSG_KEY} == 'q' ]] && exit_leave
+#	fi
+#
+#	_MSGS=()
+#	((K_CNT++))
+#done
+#
+#exit_leave
