@@ -6,7 +6,7 @@ _path_read_cmdline () {
 	local CMD=""
 	local PIPE_PATTERN=""
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${_DURABLE[TESTMODE]} == 'true' ]];then
 		CMD="${_RAW_CMD_LINE}"
@@ -40,7 +40,7 @@ path_abbv () {
 	local -i OPTIND=0
 	local -i LEN_LIMIT=60
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	while getopts ${OPTSTR} OPTION;do
 		case ${OPTION} in
@@ -82,7 +82,7 @@ path_expand_token () {
 	local PATH_TST=""
 	local -i RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -z "${ARG}" ]];then
 		print -r -- "${ARG}"
@@ -125,7 +125,7 @@ path_get_inode () {
 	local INODE=""
 	local -i RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ -z "${FN}" ]] && return 1
 
@@ -149,7 +149,7 @@ path_get_label () {
 	local RAW_PATH=""
 	local PATH_EXPANDED=""
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RAW_PATH="$(path_get_tokens)"
 
@@ -191,7 +191,7 @@ path_get_raw () {
 	local -a TOKENIZED=()
 	local -a TOKENS=()
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RAW_CMD_LINE="$(_path_read_cmdline)"
 	RC=${?}
@@ -249,7 +249,7 @@ path_get_raw_cmdline () {
 	local RAW_CMD_LINE=""
 	local -i RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${_DURABLE[TESTMODE]} == 'true' ]];then
 		RAW_CMD_LINE="${_RAW_CMD_LINE}"
@@ -267,7 +267,7 @@ path_get_raw_args () {
 	local RAW_PATH=""
 	local -i RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RAW_CMD_LINE="$(_path_read_cmdline)"
 	RC=${?}
@@ -288,7 +288,7 @@ path_get_tokens () {
 	local -a TOKENIZED=()
 	local -a TOKENS=()
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RAW_CMD_LINE="$(_path_read_cmdline)"
 	RC=${?}
@@ -313,7 +313,7 @@ path_get_tokens () {
 path_has_wildcard () {
 	local RARGS=""
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RARGS="$(path_get_raw_args)"
 	[[ "${RARGS}" == *'*'* ]] && return 0 || return 1
@@ -324,7 +324,7 @@ path_parse_cmd () {
 	local LINE=""
 	local -a TEXT=()
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	while IFS= read -r LINE;do
 		TEXT+=("${LINE}")
@@ -338,7 +338,7 @@ path_parse_cmd () {
 path_split_cmd () {
 	local RAWCMD="${*}"
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -f "${RAWCMD}" ]];then
 		print -r -- "${RAWCMD}"
@@ -353,7 +353,7 @@ path_strip_options () {
 	local -i RC=0
 	local -a OPTS=()
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	OPTS=("${(f)$(grep -Po -- '\-+[A-Za-z0-9]+' <<< "${CMD}")}")
 	RC=${?}

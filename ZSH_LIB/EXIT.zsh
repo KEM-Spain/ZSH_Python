@@ -14,7 +14,7 @@ exit_leave () {
 	local OPT=''
 	local RET=''
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -n ${1} ]];then
 		RET=$( echo "${1}" | sed 's/^[-+]*[0-9]*//g' )
@@ -48,7 +48,7 @@ exit_pre_exit () {
 	local -a USER_PIDS=()
 	local C F P
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ ${_PRE_EXIT_RAN} == 'true' ]] && return
 	
@@ -93,7 +93,7 @@ exit_request () {
 	local FRAME_WIDTH=6
 	local TAG=EXR_BOX
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${#} -eq 0 ]];then
 		msg_box -Z -T ${TAG} -jc -O ${RED_FG} -p ${MSG}
@@ -127,7 +127,7 @@ exit_sigexit () {
 		7 "Memory Error" 8 "FLoating Point Exception" 9 "Termination Called from kill"
 	)
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	# Traps arrive here
 	if [[ ${_DEBUG} -ge ${_HIGH_DBG} ]];then
@@ -139,13 +139,13 @@ exit_sigexit () {
 }
 
 get_exit_value () {
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	echo ${_EXIT_VALUE}
 }
 
 set_exit_callback () {
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	_EXIT_CALLBACKS+=${1}
 
@@ -153,7 +153,7 @@ set_exit_callback () {
 }
 
 set_exit_value () {
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	_EXIT_VALUE=${1}
 }
@@ -163,7 +163,7 @@ get_user_pids () {
 	local -a PID_LIST=()
 	local P
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for P in ${PS};do
 		PID_LIST+=${${(s/ /)P}[2]}
@@ -177,7 +177,7 @@ get_active_pids () {
 	local -a PID_LIST=()
 	local P
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for P in ${PS};do
 		[[ ${P} =~ $$ ]] && continue
@@ -193,7 +193,7 @@ scrub_tmp () {
 	local -a _EXIT_ACTIVE_PIDS=("${(f)$(get_active_pids)}")
 	local M F
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	FLIST=("${(f)$(
 		for M in ${TEMP_FILES};do

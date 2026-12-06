@@ -161,10 +161,6 @@ try_locate () {
 
 	[[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} Invoking locate..."
 
-	if [[ ${UPDATE_LOCATE_DB} == 'true' ]];then
-		upd_locate -u
-	fi
-
 	LIST=("${(f)$(sudo locate -r "\/${ARG:q}$")}") 
 
 	[[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} ${0} found ${#LIST} possible candidates"
@@ -360,7 +356,7 @@ usage () {
 OPTSTR=":HDiu"
 
 IGNORE_CACHE=false
-UPDATE_LOCATE_DB=true
+UPDATE_LOCATE_DB=false
 
 OPTIND=0
 while getopts ${OPTSTR} OPTION;do
@@ -368,7 +364,7 @@ while getopts ${OPTSTR} OPTION;do
      H) usage;;
      D) dbg_set_level;;
      i) IGNORE_CACHE=true;;
-     u) UPDATE_LOCATE_DB=false;;
+     u) UPDATE_LOCATE_DB=true;;
      :) print -u2 "${_SCRIPT}: option: -${OPTARG} requires an argument"; usage;;
     \?) print -u2 "${_SCRIPT}: ${BOLD}${RED_FG}Unknown option${RESET} -${OPTARG}"; usage;;
 	esac
@@ -390,6 +386,10 @@ fi
 
 # Set candidate filename
 FILE_ARG=${1:t}
+
+if [[ ${UPDATE_LOCATE_DB} == 'true' ]];then
+	upd_locate -fu
+fi
 
 echo "Searching for ${FILE_ARG}..."
 

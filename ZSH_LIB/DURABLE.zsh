@@ -8,7 +8,7 @@ durable_array () {
 	local KEY
 	local VAL
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -e /tmp/${NAME} ]];then
 		while read LINE;do
@@ -26,7 +26,7 @@ durable_get () {
 	local KEY=${2}
 	local VAL
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -e /tmp/${NAME} ]];then
 		VAL=$(grep --color=never "${KEY}:" < /tmp/${NAME})
@@ -45,7 +45,7 @@ durable_set () {
 	local KEY=${2}
 	local VAL="${3}"
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	# Remove old value
 	if [[ -e /tmp/${NAME} ]];then

@@ -104,7 +104,7 @@ msg_box () {
 	local OPTSTR=":A:H:P:O:CIRT:a:cd:f:h:j:pqrt:uvw:x:y:Zz"
 	OPTIND=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	while getopts ${OPTSTR} OPTION;do
 		case ${OPTION} in

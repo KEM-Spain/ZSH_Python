@@ -71,7 +71,8 @@ if !has("gui_running")
 	iabbrev ZD set -xv<CR>set +xv;read<ESC>
 	iabbrev ZV for L in ${LIST};do<CR>printf "%s\n" ${L}<CR>done<ESC>
 	iabbrev ZKV for K in ${(k)X};do<CR>printf "KEY:%s VAL:%s\n" ${K} ${X[${K}]}<CR>done<ESC>
-	iabbrev ZDB [[ ${_DEBUG} -gt 0 ]] && dbg "${functrace[1]} called ${0}:${LINENO}: ARGC:${#@}"<ESC>
+	iabbrev ZDB [[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: <DEBUG MESSAGE>"<ESC>
+	iabbrev ZDBF [[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: ${functrace[1]} called ${0}:${LINENO}: <DEBUG MESSAGE>"<ESC>
 	iabbrev MW $(msg_warn <ESC>
 	iabbrev ME $(msg_err <ESC>
 

@@ -72,7 +72,7 @@ typeset -aU _LOCAL_LIST=()
 typeset -A _ENG_LIST=(1 youtube 2 rumble)
 typeset -A _MENU_LIST=(1 custom 2 youtube 3 rumble)
 typeset -A _RM_QUERY_LIST=(1 user 2 live 3 channel 4 general)
-typeset -A _YT_FILTER_LIST=(1 filter 2 no-filter)
+typeset -A _YT_CANDIDATE_LIST=(1 filter 2 no-filter)
 typeset -A _YT_RANGE_LIST=(1 all 2 recent 3 min 4 hour 5 day 6 week 7 month 8 year)
 typeset -A _YT_STRICT_LIST=(1 strict 2 no-strict)
 
@@ -94,7 +94,7 @@ _FIELD_CONFIG[engine]="4|menu|Select Engine|_QUERY_OPTS[ENGINE]|_ENG_LIST|LIST|c
 _FIELD_CONFIG[range]="5|menu|Select Video Date Range|_QUERY_OPTS[RANGE]|_YT_RANGE_LIST|ENGINE|youtube"
 _FIELD_CONFIG[strict]="6|menu|Select Strict option|_QUERY_OPTS[STRICT]|_YT_STRICT_LIST|ENGINE|youtube"
 _FIELD_CONFIG[query]="7|menu|Select Query Type|_QUERY_OPTS[QTYPE]|_RM_QUERY_LIST|ENGINE|rumble"
-_FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_FILTER_LIST|ENGINE|youtube"
+_FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_CANDIDATE_LIST|ENGINE|youtube"
 
 INF_H=5
 INF_W=$((_CONT_WIDTH - 4 ))
@@ -172,7 +172,7 @@ action_do () {
 	local URL=''
 	local M X Y W
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	stty -echo # Prevent any keypresses from echoing to the term for the entire download action batch
 	{
@@ -365,7 +365,7 @@ action_do () {
 action_warn () {
 	local M
 	
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	msg_box -x$(( _CONT_COORDS[X] )) -H1 -p -PG "<w><I>Please respond<N>|<Z>|${#_MARKED} $(str_pluralize ${_OBJECT} ${#_MARKED}) selected"
 
@@ -413,7 +413,7 @@ clean_title () {
 	local STR=''
 	local TITLE=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: RAW_TITLE:${RAW_TITLE}"
 
 	TITLE=$(title_scrubber ${RAW_TITLE})
@@ -438,7 +438,7 @@ download_select () {
 	local STR
 	local L F
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	_SORT_TABLE=(1 1 2 2 3 3) # Age, author, title
 	if [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]];then
@@ -450,8 +450,6 @@ download_select () {
 
 	_FIELD_LEN[AUTHOR]=$(( _FIELD_LEN[AUTHOR] + 2 )) # Add gutter
 	_FIELD_LEN[AGE]=$(( _FIELD_LEN[AGE] + 2 )) # Add gutter
-
-	logit ${_YT_DBG_LOG} "${0}: _FIELD_LEN[AUTHOR]:${_FIELD_LEN[AUTHOR]},_FIELD_LEN[AGE]:${_FIELD_LEN[AGE]}"
 
 	# Set headings
 	list_set_header_init
@@ -519,7 +517,7 @@ fav_delete () {
 	local QKEY=''
 	local FAV_ROW=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	FAV_ROW=$(grep -Ei "${DKEY:gs/ /_/:l}" ${_YTS_FAVORITES})
 	if [[ ${?} -ne 0 ]];then
@@ -713,7 +711,7 @@ _fav_menu_prompt () {
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
 		[[ ${TARGET_REF} == "_YT_STRICT_LIST" ]] && MATCH=${_QUERY_OPTS[STRICT]}
-		[[ ${TARGET_REF} == "_YT_FILTER_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
+		[[ ${TARGET_REF} == "_YT_CANDIDATE_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
 		[[ ${TARGET_REF} == "_YT_RANGE_LIST" ]] && MATCH=${_QUERY_OPTS[RANGE]}
 		[[ ${TARGET_REF} == "_RM_QUERY_LIST" ]] && MATCH=${_QUERY_OPTS[QUERY]}
 
@@ -754,7 +752,7 @@ fav_parse_opts () {
 	local LIST_TYPE=''
 	local ENGINE_TYPE=''
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	PARTS=("${(@s:|:)FAV_ROW}")
 
@@ -1002,7 +1000,7 @@ get_field () {
 	local STR=''
 	local TSTR=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	case ${FIELD:l} in
 		age) STR="${${(@s/|/)${_LIST[${NDX}]}}[${FIELD_MAP[age]}]}";;
@@ -1024,16 +1022,17 @@ get_field () {
 }
 
 is_non_english () {
-  local INPUT=""
-  local LOWER=""
-  INPUT="${1}"
-  LOWER="${INPUT:l}"
+  local INPUT="${1}"
 
-  if [[ "${INPUT}" =~ [áéíóúüñ¿¡àâæçèéêëîïôœùûüÿ] ]]; then
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
+  if [[ "${INPUT:l}" =~ [áéíóúüñ¿¡àâæçèéêëîïôœùûüÿ] ]]; then
     return 0
   fi
 
-  if [[ "${LOWER}" =~ (^|[^[:alnum:]_])(el|la|los|las|un|una|y|que|en|de|por|para|es|como|le|les|des|du|au|aux|dans|sur|avec|pour|est|sont|qui|quoi|dont|où|ou|mais|ou|ne|pas|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leur|leurs|ce|cet|cette|ces|l\x27echec|l\x27occident|réalité|realite)([^[:alnum:]_]|$) ]]; then
+  if [[ "${INPUT:l}" =~ (^|[^[:alnum:]_])(el|la|los|las|un|una|y|que|en|de|por|para|es|como|le|les|des|du|au|aux|dans|sur|avec|pour|est|sont|qui|quoi|dont|où|ou|mais|ou|ne|pas|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leur|leurs|ce|cet|cette|ces|l\x27echec|l\x27occident|réalité|realite)([^[:alnum:]_]|$) ]]; then
+
+		[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: Input is non english"
     return 0
   fi
 
@@ -1092,7 +1091,7 @@ job_retry () {
 	local URL=${1}
 	local TITLE=${2}
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 	
 	job_cancel && sleep .1
 	logit ${_YT_DBG_LOG} "${0}: Job retry..."
@@ -1141,7 +1140,7 @@ last_code_update () {
 	local LAST_UPD=0
 	local LAST_TIME=0
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 	
 	[[ -z ${MARKER_ARG} ]] && exit_leave $(err_msg_exit "Missing argument:<MARKER>")
 
@@ -1183,7 +1182,7 @@ log_add () {
 	local AU=$(get_field author ${NDX}) # Author
 	local TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<${AT}) # Video length
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	[[ ${FN:e} == 'part' || ${FN:e} == 'temp' ]] && return # Prevent partials in log
 
@@ -1193,7 +1192,7 @@ log_add () {
 log_clear () {
 	local FROM=${1}
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	[[ ! -e ${g_YTS_SESSION_LOG} ]] && return
 
@@ -1221,7 +1220,7 @@ log_find () {
 	local LOG_TM=''
 	local R=0
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	# Page callback - scan list to find downloaded items
 	 
@@ -1283,7 +1282,7 @@ log_to_file () {
 	local LIST_TM=''
 	local R=0
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	# Page callback - pre-process list to populate download status
 	 
@@ -1313,7 +1312,7 @@ log_update () {
 	local NEW_LOG=${_YT_DLP_CFG}/log.new
 	local L
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	{
 		[[ -e ${_YT_DLP_CFG}/log.new ]] && /bin/rm -f ${NEW_LOG}
@@ -1351,7 +1350,7 @@ log_update () {
 }
 
 open_website () {
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	case ${1} in
 		y) firefox "https://www.youtube.com/feed/subscriptions" >/dev/null 2>&1 &;;
@@ -1383,7 +1382,7 @@ _parse_rumble () {
 	local URL=''
 	local K L
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	{
 	# Run query and filter known problem chars
@@ -1466,7 +1465,7 @@ _parse_rumble_age () {
 	local TODAY=$(date +%s)
 	local STAMP=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	DAYS=$(( (TODAY - ${SECS}) / 86400 ))
 
@@ -1486,7 +1485,7 @@ _parse_rumble_duration () {
 	local SECS=${1}
 	local STAMP=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	STAMP=$(strftime "%H:%M:%S" ${SECS})
 	[[ ${STAMP} =~ "^00:" ]] && STAMP="${STAMP#*:}" # Discard everything before and including the first colon
@@ -1537,7 +1536,7 @@ post_process () {
 query_rumble () {
 	local QRY=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	ping -w1 www.rumble.com >/dev/null 2>&1
 	[[ ${?} -ne 0 ]] && msg_box -p -PK "Rumble is down" && return 1
@@ -1582,7 +1581,7 @@ query_rumble () {
 
 query_youtube () {
 	local -A YOUTUBE_MAP=("age" 1 "author" 2 "title" 3 "url" 4 "time" 5)
-	local -a FILTER_LIST=()
+	local -a CANDIDATE_LIST=()
 	local -a QUERY_LIST=()
 	local AGE AUTHOR TITLE URL TIME AGETIME
 	local CLEAN_AUTHOR=''
@@ -1598,9 +1597,9 @@ query_youtube () {
 	local STR=''
 	local STRICT_ARG=''
 	local TRY=0
-	local F L
+	local C K L
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	ping -w1 www.youtube.com >/dev/null 2>&1
 	[[ ${?} -ne 0 ]] && msg_box -p -PK "YouTube is down" && return 1
@@ -1636,7 +1635,7 @@ query_youtube () {
 	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}:QUERY_LIST:$(for L in ${QUERY_LIST};do echo ${L};done)"
 
 	NDX=0
-	FILTER_LIST=()
+	CANDIDATE_LIST=()
 	for L in ${QUERY_LIST};do # Initial collection
 		((NDX++))
 		[[ ${L:l} =~ "\bmatched\b" ]] && DATA=true && continue
@@ -1652,28 +1651,28 @@ query_youtube () {
 		STR=$(str_to_ascii <<<${L}) # Scrub non ascii
 		STR=${STR:s/Streamed //} # Strip age of excess text
 
-		FILTER_LIST+=${STR}
+		CANDIDATE_LIST+=${STR}
 	done
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} FILTER_LIST:${FILTER_LIST} rows"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} CANDIDATE_LIST:${CANDIDATE_LIST} rows"
 
 	_FIELD_LEN=()
-	for F in ${FILTER_LIST};do # Filter collection
-		TITLE="${${(@s/|/)F}[${YOUTUBE_MAP[title]}]}"
-		URL="${${(@s/|/)F}[${YOUTUBE_MAP[url]}]}"
-		AGE="${${(@s/|/)F}[${YOUTUBE_MAP[age]}]}"
-		TIME="${${(@s/|/)F}[${YOUTUBE_MAP[time]}]}"
+	for C in ${CANDIDATE_LIST};do # Filter collection
+		TITLE="${${(@s/|/)C}[${YOUTUBE_MAP[title]}]}"
+		URL="${${(@s/|/)C}[${YOUTUBE_MAP[url]}]}"
+		AGE="${${(@s/|/)C}[${YOUTUBE_MAP[age]}]}"
+		TIME="${${(@s/|/)C}[${YOUTUBE_MAP[time]}]}"
 		AGETIME="(${AGE} ${TIME})"
-		AUTHOR="${${(@s/|/)F}[${YOUTUBE_MAP[author]}]}";
+		AUTHOR="${${(@s/|/)C}[${YOUTUBE_MAP[author]}]}";
 		AUTHOR=$(strip_unwanted <<<${AUTHOR}); 
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
-			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} ]];then
+			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
 				msg_box -x 16 "Filtering..."
-				logit ${_YT_DBG_LOG} "${0}: Video:${TITLE[1,30]} - filtered AUTHOR:${CLEAN_AUTHOR} != ${CLEAN_DKEY}"
+				logit ${_YT_DBG_LOG} "${0}: Video:${TITLE[1,30]} - FILTERED AUTHOR:${CLEAN_AUTHOR} != ${CLEAN_DKEY} or ${_QUERY_OPTS[QKEY]}"
 				continue
 			fi
 		fi
@@ -1687,7 +1686,8 @@ query_youtube () {
 		# Title translations
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
 			if is_non_english ${TITLE:l};then
-				msg_box -x24 "<w>Translating...<N>"
+				[[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
+				msg_box -x24 -y$(center -H -w18) "<w>Translating...<N>"
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
 			fi
@@ -1719,7 +1719,7 @@ set_final_fn () {
 	local FN=${2}
 	local NEW_FN=''
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	logit ${_YT_DBG_LOG} "${0}: File arg:${FN}"
 
@@ -1743,7 +1743,7 @@ set_final_fn () {
 set_item_color () {
 	local ITEM=${1}
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	case ${ITEM:l} in
 		downloaded*) echo ${BOLD}${GREEN_FG};;
@@ -1787,7 +1787,7 @@ set_rumble_row () {
 	local URL=''
 	local L
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	for L in ${ROW};do
 		(( NDX++ ))
@@ -1856,7 +1856,7 @@ parse_opts () {
 	local LETTER_OPT
 	local O
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	for O in {1..${#OPTS}};do
 		[[ ${OPTS[${O}]} =~ '[A-Za-z]' ]] && LETTER_OPT=${OPTS[${O}]}

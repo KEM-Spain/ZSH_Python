@@ -40,7 +40,7 @@ sel_clear_region () {
 	local DIFF=0
 	local R=0
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	RGN_COORDS=(${(z)$(box_coords_get REGION)})
 
@@ -81,7 +81,7 @@ sel_cursor_hilite () {
 	local F1=""
 	local F2=""
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	tcup ${X} ${Y}
 
@@ -105,7 +105,7 @@ sel_cursor_norm () {
 	local F1=""
 	local F2=""
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	tcup ${X} ${Y}
 
@@ -209,7 +209,7 @@ sel_list () {
 
 	_HAS_CAT=false # Reset to default on each call to sel_list
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	while getopts ${OPTSTR} OPTION;do
 		case ${OPTION} in
@@ -385,7 +385,7 @@ sel_load_page () {
 	local NDX=0
 	local TOP_ROW=1
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	# Evaluate/validate PAGE arg
 	if [[ -n ${_PAGE_TOPS[${PAGE}]} ]];then
@@ -428,7 +428,7 @@ sel_scroll () {
 	local TAG_PAGE=0
 	local X_OFF=0
 	
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	cursor_off
 
@@ -586,7 +586,7 @@ sel_scroll () {
 }
 
 sel_set_app_keys () {
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	_APP_KEYS=(${@})
 }
@@ -595,18 +595,18 @@ sel_set_ebox () {
 	local -A COORDS=(${(z)$(box_coords_get OUTER_FRAME)})
 	local Y=0
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	Y=$(center -Y -c"${(kv)COORDS}" -w${_EXIT_BOX}) # Left side
 
-	echo $(( COORDS[X] + 1 )) ${Y} ${_EXIT_BOX} 
+	echo $(( COORDS[X] + 1 ))  ${Y} ${_EXIT_BOX} 
 }
 
 sel_set_list () {
 	_LIST=(${@})
 	_LIST=(${(o)_LIST})
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 }
 
 sel_set_pages () {
@@ -619,7 +619,7 @@ sel_set_pages () {
 	local REM=0
 	local P
 
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	PAGE=$(( LIST_MAX / LIST_HEIGHT ))
 	REM=$(( LIST_MAX % LIST_HEIGHT ))

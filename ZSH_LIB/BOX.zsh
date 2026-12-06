@@ -8,7 +8,7 @@ _BOX_TAG="/tmp/${_MY_PID}.box_tag"
 box_coords_del () {
 	local TAG=${1}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	assoc_del_key _BOX_COORDS ${TAG}
 }
@@ -16,7 +16,7 @@ box_coords_del () {
 box_coords_dump () {
 	local K
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	echo "\n--- Begin BOX COORDS ---"
 	for K in ${(ok)_BOX_COORDS};do
@@ -31,7 +31,7 @@ box_coords_get () {
 	# NOTE: Returns a single string. The receiver must split the data with a (z) flag. 
 	# Example: ARRAY=($(z)$(box_coords_get ${TAG})})
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ -z ${_BOX_COORDS[${TAG}]} ]] && return 1
 
@@ -71,7 +71,7 @@ box_coords_relative () {
 
 	# OFFSETS are in the form [+-]INT or INT
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	BASE_COORDS=(${(z)$(box_coords_get ${BASE_TAG})})
 	[[ -z ${BASE_COORDS} ]] && return 1
@@ -100,7 +100,7 @@ box_coords_repaint () {
 	local ROW_LIMIT=0
 	local SNDX=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ -z ${_SCREEN} ]] && return # Screen cache is empty
 
@@ -131,7 +131,7 @@ box_coords_set () {
 	local TAG=${ARGS[1]}
 	local COORDS=${ARGS[2,-1]}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	_BOX_COORDS[${TAG}]="OWNER ${(U)functrace[1]:s/:/_/} ${COORDS}"
 
@@ -145,7 +145,7 @@ box_coords_upd () {
 	local -A ORIG=(${(z)$(box_coords_get ${TAG})})
 	local K V
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for K in ${(k)UPD};do
 		ORIG[${K}]=${UPD[${K}]}

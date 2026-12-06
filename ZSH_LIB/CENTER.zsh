@@ -36,7 +36,7 @@ get_relative_center () {
   RH=${RGN_COORDS[H]}
   RW=${RGN_COORDS[W]}
 
-  [[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   EXACT_X=$(( ${RX} + ((${RH} - ${HEIGHT}) / 2.0) + ${X_OFF} ))
   X=$(( ${EXACT_X} >= 0 ? ${EXACT_X} + 0.5 : ${EXACT_X} - 0.5 ))
@@ -66,7 +66,7 @@ get_relative_x () {
   RH=${RGN_COORDS[H]}
   RW=${RGN_COORDS[W]}
 
-  [[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   EXACT_X=$(( ${RX} + ((${RH} - ${HEIGHT}) / 2.0) + ${X_OFF} ))
   X=$(( ${EXACT_X} >= 0 ? ${EXACT_X} + 0.5 : ${EXACT_X} - 0.5 ))
@@ -93,7 +93,7 @@ get_relative_y () {
   RH=${RGN_COORDS[H]}
   RW=${RGN_COORDS[W]}
 
-  [[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   EXACT_Y=$(( ${RY} + ((${RW} - ${WIDTH}) / 2.0) + ${Y_OFF} ))
   Y=$(( ${EXACT_Y} >= 0 ? ${EXACT_Y} + 0.5 : ${EXACT_Y} - 0.5 ))
@@ -109,7 +109,7 @@ get_box_center () {
 	local -i X=0
 	local -i Y=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	X=$(get_vert_center ${HEIGHT})
 	Y=$(get_horz_center ${WIDTH})
@@ -131,7 +131,7 @@ get_vert_center () {
   X_OFF="${2:-0}"
   RGN=$(tput lines)
 
-  [[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   EXACT_X=$(( ((${RGN} - ${HEIGHT}) / 2.0) + ${X_OFF} ))
   X=$(( ${EXACT_X} >= 0 ? ${EXACT_X} + 0.5 : ${EXACT_X} - 0.5 ))
@@ -150,7 +150,7 @@ get_horz_center () {
   Y_OFF="${2:-0}"
   RGN=$(tput cols)
 
-  [[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   EXACT_Y=$(( ((${RGN} - ${WIDTH}) / 2.0) + ${Y_OFF} ))
   Y=$(( ${EXACT_Y} >= 0 ? ${EXACT_Y} + 0.5 : ${EXACT_Y} - 0.5 ))
@@ -217,7 +217,7 @@ validate_opts () {
 	local COORD_ARGS="${6}"
 	local O
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for O in ${OPTS};do
 		case ${O} in
@@ -276,7 +276,7 @@ center () {
 	local JOB=''
 	local O
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	while getopts ${OPTSTR} OPTION;do
 		case $OPTION in

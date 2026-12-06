@@ -1,8 +1,41 @@
-2026-12-04_11:06: Logging started...
-2026-12-04_11:06: log_update: LOG lines BEFORE update:4 /home/kmiller/.local/share/yts/yts.downloads
-2026-12-04_11:06: log_update: LOG lines AFTER update:4 /home/kmiller/.local/share/yts/yts.downloads
-2026-12-04_11:06: query_youtube: Creating listing for QKEY:blancolirio, query is strict
-2026-12-04_11:06: query_youtube:
+2026-12-05_20:43: Logging started...
+2026-12-05_20:43: log_update: LOG lines BEFORE update:8 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-05_20:43: log_update: Skipping expired inode:26871083
+2026-12-05_20:43: log_update: Skipping expired inode:26869875
+2026-12-05_20:43: log_update: Skipping expired inode:26869876
+2026-12-05_20:43: log_update: Skipping expired inode:26869848
+2026-12-05_20:43: log_update: Skipping expired inode:26869884
+2026-12-05_20:43: log_update: LOG lines AFTER update:3 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-05_20:43: query_youtube: Creating listing for QKEY:alexchristoforou, query is strict
+2026-12-05_20:43: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Alex Christoforou
+	-> ENGINE:youtube
+	-> FILTER:no-filter
+	-> LIST:youtube
+	-> QKEY:alexchristoforou
+	-> RANGE:recent
+	-> STRICT:strict
+2026-12-05_20:43: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a recent "alexchristoforou"
+2026-12-05_20:43: clean_title: Title out:Blockade Insanity; Close Gulf Of Finland, Cut Energy To Russia; Senate Nvidia Circus 
+2026-12-05_20:43: clean_title: Title out:Russia Advises UKEU Leave Kiev; Poland Demands No Fly Zone; Hegseth Trouble? 
+2026-12-05_20:43: clean_title: Title out:Lavrov: No NATO, No Ceasefire, Leave US Alone. Trump Victory Lap, Goat. Bolton Prison 
+2026-12-05_20:43: clean_title: Title out:Cherkasy Bridge Smashed, Vivaldi Erased; Latvia Pm CALLS For Russia Regime Change 
+2026-12-05_20:44: Starting download for URL: https://www.youtube.com/watch?v=6EFzzzf6kf0 (Cookies: none)
+2026-12-05_20:44: yt CMDLINE:false
+2026-12-05_20:44: yt URL:https://www.youtube.com/watch?v=6EFzzzf6kf0
+2026-12-05_20:44: yt Executed from: script COOKIES:null
+2026-12-05_20:44: Logging to /home/kmiller/.local/share/yts/yts_24955.log
+2026-12-05_20:44: action_do: GENERATING HEADER
+2026-12-05_20:44: clean_title: Title out:Alex Christoforou - Lavrov: No NATO, No Ceasefire, Leave US Alone. 
+2026-12-05_20:44: action_do:Download complete                                                                   
+2026-12-05_20:44: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Lavrov_-_No_Nato_No_Ceasefire_Leave_Us_Alone._Trump_Victory_Lap_THE_GOAT._Bolton_Prison-[6EFzzzf6kf0].mp4
+2026-12-05_20:44: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Lavrov_-_No_Nato_No_Ceasefire_Leave_Us_Alone._Trump_Victory_Lap_THE_GOAT._Bolton_Prison-[6EFzzzf6kf0].mp4
+2026-12-05_20:44: clean_title: Title out:Alex Christoforou - Lavrov - No NATO No Ceasefire Leave US Alone. Trump Victory Lap 
+2026-12-05_20:44: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Alex Christoforou - Lavrov - No NATO No Ceasefire Leave US Alone. Trump Victory Lap.mp4
+2026-12-05_20:44: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_24955.log was cleared for:alexchristoforou from:action_do
+2026-12-05_20:44: query_youtube: Creating listing for QKEY:blancolirio, query is strict
+2026-12-05_20:44: query_youtube:
 _QUERY_OPTS:
  	-> DKEY:Blan Colirio
 	-> ENGINE:youtube
@@ -11,116 +44,137 @@ _QUERY_OPTS:
 	-> QKEY:blancolirio
 	-> RANGE:all
 	-> STRICT:strict
-2026-12-04_11:06: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "blancolirio"
-2026-12-04_11:06: query_youtube: Translated TITLE:NTSB Final Report on Kamaka Air C-208 Flap Asymmetry
-2026-12-04_11:06: clean_title: Title out:NTSB Final Report On Kamaka Air C-208 Flap Asymmetry 
-2026-12-04_11:06: query_youtube: Translated TITLE:C-172S: The mystery of the blue substance and 48 engine failures according to the WSJ
-2026-12-04_11:06: clean_title: Title out:C-172S: Mystery Of The Blue Substance And 48 Engine Failures According To The Wsj 
-2026-12-04_11:06: query_youtube: Translated TITLE:N29002 C-210 6 deceased Nov 24 from 2026
-2026-12-04_11:06: clean_title: Title out:N29002 C-210 6 Deceased Nov 24 From 2026 
-2026-12-04_11:06: query_youtube: Translated TITLE:Collision in Carlisle, PA, August 19, 2026
-2026-12-04_11:06: clean_title: Title out:Collision IN Carlisle, PA, August 19, 2026 
-2026-12-04_11:06: query_youtube: Translated TITLE:FedEx MD-11 runway excursion at MIA Nov 25 from 2026
-2026-12-04_11:06: clean_title: Title out:Fedex MD-11 Runway Excursion At MIA Nov 25 From 2026 
-2026-12-04_11:06: query_youtube: Translated TITLE:N462DL Cirrus G7 November 21, 2026 Jackson, MS
-2026-12-04_11:06: clean_title: Title out:N462dl Cirrus G7 November 21, 2026 Jackson, MS 
-2026-12-04_11:06: query_youtube: Translated TITLE:21Air B-767 runway excursion on MIA runway 30, 6/9/26
-2026-12-04_11:06: clean_title: Title out:21Air B-767 Runway Excursion On MIA Runway 30, 69/26 
-2026-12-04_11:06: query_youtube: Translated TITLE:N722BD Lear 60 Loss of control in flight Nov 1 from 2026
-2026-12-04_11:06: clean_title: Title out:N722bd Lear 60 Loss Of Control IN Flight Nov 1 From 2026 
-2026-12-04_11:06: clean_title: Title out:Miraculous Recovery From Inadvertent IMC And Icing 26 Feb 25 
-2026-12-04_11:06: query_youtube: Translated TITLE:N931TT Fatal encounter with ice October 13, 2026
-2026-12-04_11:06: clean_title: Title out:N931tt Fatal Encounter With ICE October 13, 2026 
-2026-12-04_11:06: query_youtube: Translated TITLE:Fatal accident of L-39 N339L on July 21 in Granite Falls, Minnesota
-2026-12-04_11:06: clean_title: Title out:Fatal Accident Of L-39 N339l On July 21 IN Granite Falls, Minnesota 
-2026-12-04_11:06: query_youtube: Translated TITLE:Fatal pilot maintenance error, NTSB, Final Verieze N10EZ, Columbia, CA, 2022
-2026-12-04_11:06: clean_title: Title out:Fatal Pilot Maintenance Error, NTSB, Final Verieze N10ez, Columbia, CA, 2022 
-2026-12-04_11:06: clean_title: Title out:P47 Fly Over Osh 26 
-2026-12-04_11:06: query_youtube: Translated TITLE:MiG 23 Ejection Update: Additional Details from NTSB Preliminary Report
-2026-12-04_11:06: clean_title: Title out:Mig 23 Ejection Update: Additional Details From NTSB Preliminary Report 
-2026-12-04_11:06: clean_title: Title out:Oroville Before Rains 10 Nov 2026 
-2026-12-04_11:06: clean_title: Title out:'!Gira, Gira, Gira!' 
-2026-12-04_11:06: clean_title: Title out:Trevor Jacobs Grounded! - Hopefully Permanently!!! 
-2026-12-04_11:06: download_select: _FIELD_LEN[AUTHOR]:13,_FIELD_LEN[AGE]:22
-2026-12-04_11:06: query_youtube: Creating listing for QKEY:peacemonger, query is not strict
-2026-12-04_11:06: query_youtube:
+2026-12-05_20:44: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "blancolirio"
+2026-12-05_20:44: query_youtube: Translated TITLE:It's time to end the Vmc demo!
+2026-12-05_20:44: clean_title: Title out:It's Time To End Vmc Demo! 
+2026-12-05_20:44: query_youtube: Translated TITLE:NTSB Final Report on Kamaka Air C-208 Flap Asymmetry
+2026-12-05_20:44: clean_title: Title out:NTSB Final Report On Kamaka Air C-208 Flap Asymmetry 
+2026-12-05_20:44: query_youtube: Translated TITLE:C-172S: The mystery of the blue substance and 48 engine failures according to the WSJ
+2026-12-05_20:44: clean_title: Title out:C-172S: Mystery Of The Blue Substance And 48 Engine Failures According To The Wsj 
+2026-12-05_20:44: query_youtube: Translated TITLE:N29002 C-210 6 deceased Nov 24 from 2026
+2026-12-05_20:44: clean_title: Title out:N29002 C-210 6 Deceased Nov 24 From 2026 
+2026-12-05_20:44: query_youtube: Translated TITLE:Collision in Carlisle, PA, August 19, 2026
+2026-12-05_20:44: clean_title: Title out:Collision IN Carlisle, PA, August 19, 2026 
+2026-12-05_20:44: query_youtube: Translated TITLE:FedEx MD-11 runway excursion at MIA Nov 25 from 2026
+2026-12-05_20:44: clean_title: Title out:Fedex MD-11 Runway Excursion At MIA Nov 25 From 2026 
+2026-12-05_20:44: query_youtube: Translated TITLE:N462DL Cirrus G7 November 21, 2026 Jackson, MS
+2026-12-05_20:44: clean_title: Title out:N462dl Cirrus G7 November 21, 2026 Jackson, MS 
+2026-12-05_20:44: clean_title: Title out:'!Gira, Gira, Gira!' 
+2026-12-05_20:44: query_youtube: Translated TITLE:Doubleheader in Boerne, TX, November 18, 2026
+2026-12-05_20:44: clean_title: Title out:Doubleheader IN Boerne, TX, November 18, 2026 
+2026-12-05_20:44: query_youtube: Translated TITLE:21Air B-767 runway excursion on MIA runway 30, 6/9/26
+2026-12-05_20:44: clean_title: Title out:21Air B-767 Runway Excursion On MIA Runway 30, 69/26 
+2026-12-05_20:44: clean_title: Title out:Flying IS Not For Everyone 
+2026-12-05_20:44: clean_title: Title out:Oroville Before Rains 10 Nov 2026 
+2026-12-05_20:44: query_youtube: Translated TITLE:Cargolux 747-400 April 15
+2026-12-05_20:44: clean_title: Title out:Cargolux 747-400 April 15 
+2026-12-05_20:45: clean_title: Title out:P47 Fly Over Osh 26 
+2026-12-05_20:45: clean_title: Title out:Trevor Jacobs Grounded! - Hopefully Permanently!!! 
+2026-12-05_20:45: clean_title: Title out:Tnflygirl Crash 7 Dec 2023 N5891j 
+2026-12-05_20:45: query_youtube: Translated TITLE:Engine failure on takeoff! P-51D March 26, 2023
+2026-12-05_20:45: clean_title: Title out:Engine Failure On Takeoff! P-51D March 26, 2023 
+2026-12-05_20:45: clean_title: Title out:Miraculous Recovery From Inadvertent IMC And Icing 26 Feb 25 
+2026-12-05_20:45: query_youtube: Creating listing for QKEY:danieldavisdeepdive, query is not strict
+2026-12-05_20:45: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Ian Proud
+ 	-> DKEY:Daniel Davis
 	-> ENGINE:youtube
 	-> FILTER:no-filter
 	-> LIST:youtube
-	-> QKEY:peacemonger
+	-> QKEY:danieldavisdeepdive
 	-> RANGE:all
 	-> STRICT:no-strict
-2026-12-04_11:06: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "peacemonger"
-2026-12-04_11:06: clean_title: Title out:Azov Will Kill Zelensky If He Makes Peace - Like They Kill Men Escaping Ukraine : 
-2026-12-04_11:06: clean_title: Title out:Britain Sabotages Peace Talks While Disinformation Experts Keep War Going - Kit 
-2026-12-04_11:06: clean_title: Title out:Western Leaders Can't Say 'We Lost' -- They're IN An Electoral Death Spiral : Prof 
-2026-12-04_11:06: clean_title: Title out:IS Nuclear War Next? Europeans Are Either Insane OR They Want It - COL Larry Wilkerson 
-2026-12-04_11:06: clean_title: Title out:West IS Doomed To Fail. Russia And China DO Strategy. The West Doesn't : Cdre Steve 
-2026-12-04_11:06: clean_title: Title out:Debate IS Dead: Chay Bowes Sanctioned For Promoting Peace - Huge Impact On HIS Family 
-2026-12-04_11:06: clean_title: Title out:'Kaja Kallas IS Putin's Best General' - Mark Sleboda On Europe's Collapse And Ukraine 
-2026-12-04_11:07: clean_title: Title out:European Leaders Aren't Banal, They Are Evil - They Have Sold Out To US Interests : 
-2026-12-04_11:07: clean_title: Title out:Dnieper Bridges Down. Ukraine's East Choked. Kherson Next. Odesa Prize: Stanislav 
-2026-12-04_11:07: clean_title: Title out:'Everybody Hates Merz': HIS Ukraine Obsession IS Destroying German Economy : Tarik 
-2026-12-04_11:07: clean_title: Title out:Boris Johnson Must Answer For Ukraine's Destruction -- Let Britons Decide How Money IS 
-2026-12-04_11:07: clean_title: Title out:My Journey Through POST Traumatic Stress Disorder (Ptsd) To Peacemonger 
-2026-12-04_11:07: clean_title: Title out:COL. Larry Wilkerson: Iran Already Has Nukes -- And Israel Might Use One First 
-2026-12-04_11:07: clean_title: Title out:Westliche Fuhrer Konnen ,,Wir Haben Verloren' Nicht Sagen - Wahltodesspirale : Prof. 
-2026-12-04_11:07: clean_title: Title out:Hope IS Gone :IN Culture Of Cowardice, The West Will Silence All Debate : Prof Richard 
-2026-12-04_11:07: clean_title: Title out:Peace And Love, From Glenn Diesen, Stas Krapivnik And Lorenzo Pacini. 
-2026-12-04_11:07: clean_title: Title out:Why Britain Should Stay Out Of Ukraine: Don't Repeat Mistakes Of World War I : Godfrey 
-2026-12-04_11:07: clean_title: Title out:United Russia 57.7% -- We Predicted Landslide And What Comes Next For Ukraine : Dr 
-2026-12-04_11:07: clean_title: Title out:They're Dying For Nothing: Why Western Moralising Starts Unwinnable Wars : Prof Paul 
-2026-12-04_11:07: clean_title: Title out:Stas Krapivnik : They Said Plague WAS Spreading IN Irkutsk. Four Days Later: Zero 
-2026-12-04_11:07: download_select: _FIELD_LEN[AUTHOR]:20,_FIELD_LEN[AGE]:24
-2026-12-04_11:07: Starting download for URL: https://www.youtube.com/watch?v=5eR0ObCIo5Q (Cookies: none)
-2026-12-04_11:07: yt CMDLINE:false
-2026-12-04_11:07: yt URL:https://www.youtube.com/watch?v=5eR0ObCIo5Q
-2026-12-04_11:07: yt Executed from: script COOKIES:null
-2026-12-04_11:07: Logging to /home/kmiller/.local/share/yts/yts_9194.log
-2026-12-04_11:07: action_do: GENERATING HEADER
-2026-12-04_11:07: clean_title: Title out:Peacemonger - West IS Doomed To Fail. Russia And China DO 
-2026-12-04_11:07: action_do:Download complete                                                                   
-2026-12-04_11:07: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/The_West_is_Doomed_to_Fail._Russia_and_China_Do_Strategy._The_West_Doesn_t_Cdre_Steve_Jermy-[5eR0ObCIo5Q].mp4
-2026-12-04_11:07: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/The_West_is_Doomed_to_Fail._Russia_and_China_Do_Strategy._The_West_Doesn_t_Cdre_Steve_Jermy-[5eR0ObCIo5Q].mp4
-2026-12-04_11:07: clean_title: Title out:Peacemonger - West IS Doomed To Fail. Russia And China DO Strategy. The West Doesn't 
-2026-12-04_11:07: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Peacemonger - West IS Doomed To Fail. Russia And China DO Strategy. The West Doesn't.mp4
-2026-12-04_11:08: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_9194.log was cleared for:peacemonger from:action_do
-2026-12-04_11:08: query_youtube: Creating listing for QKEY:timdillon, query is strict
-2026-12-04_11:08: query_youtube:
+2026-12-05_20:45: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "danieldavisdeepdive"
+2026-12-05_20:45: clean_title: Title out:COL Doug Macgregor: 'Inevitable Conflict' Before January 1 
+2026-12-05_20:45: clean_title: Title out:Iran War: No Deal IN Sight. Diplomacy IS Dead COL Lawrence Wilkerson 
+2026-12-05_20:45: clean_title: Title out:Alastair Crooke: What Will NATO DO For Ukraine IN 2027? 
+2026-12-05_20:45: clean_title: Title out:Even Its Muslim Allies Are Running Away : Scott Horton 
+2026-12-05_20:45: clean_title: Title out:Glenn Diesen: 'I Am Being Fact-Checked By War Propagandists' 
+2026-12-05_20:45: clean_title: Title out:Should We Prepare To Be Off Grid? 
+2026-12-05_20:45: clean_title: Title out:Oil Shock Will Echo Through 2028 Steve Jermy 
+2026-12-05_20:45: clean_title: Title out:Hegseth's Defense Of War & Himself 
+2026-12-05_20:45: clean_title: Title out:Fallout Washington Won't Talk About Ted Postol 
+2026-12-05_20:45: clean_title: Title out:Yemen Turns Tables On Saudi Arabia: Could MBS Lose HIS Throne? Brian Mcglinchey 
+2026-12-05_20:45: clean_title: Title out:Voters Fired Epstein Class, But The War Machine Stays COL Doug Macgregor 
+2026-12-05_20:45: clean_title: Title out:From Libya To Baltic: Where Could Russia Hit Back? : Matt Bracken 
+2026-12-05_20:45: clean_title: Title out:Intel Briefing 
+2026-12-05_20:45: clean_title: Title out:Radar And Missile Data Exposed. What Are We Left To Fight With? :Steve Jermy 
+2026-12-05_20:45: clean_title: Title out:Trump's Only Card Left: War : Nima Alkhorshid 
+2026-12-05_20:45: clean_title: Title out:How Iran War Could Collide With Russia's War IN Ukraine : Mario Nawfal 
+2026-12-05_20:45: clean_title: Title out:Amb Chas Freeman: How Iran & Ukraine Could Put U.S. & Russia At War 
+2026-12-05_20:45: clean_title: Title out:Intel Brief : LT COL Daniel Davis 
+2026-12-05_20:45: clean_title: Title out:Worse Than 1929? Iran's New Red Line For Trump : Matt Bracken 
+2026-12-05_20:45: query_youtube: Creating listing for QKEY:dannyhaiphong, query is strict
+2026-12-05_20:45: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Tim Dillon
+ 	-> DKEY:Danny Haiphong
 	-> ENGINE:youtube
 	-> FILTER:no-filter
 	-> LIST:youtube
-	-> QKEY:timdillon
+	-> QKEY:dannyhaiphong
 	-> RANGE:all
 	-> STRICT:strict
-2026-12-04_11:08: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "timdillon"
-2026-12-04_11:08: clean_title: Title out:Boomers, Waymos, And Return Of Jensen Huang : The Tim Dillon #523 
-2026-12-04_11:08: clean_title: Title out:It's A Good Time To Be Old 
-2026-12-04_11:08: download_select: _FIELD_LEN[AUTHOR]:12,_FIELD_LEN[AGE]:22
-2026-12-04_11:08: query_rumble:
+2026-12-05_20:45: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "dannyhaiphong"
+2026-12-05_20:45: clean_title: Title out:Breaking: Iran Downs F-16, Trump IN Shock - Massive War Coming? W Larry Johnson 
+2026-12-05_20:45: clean_title: Title out:Russia On Brink Of NATO Nuke War, Iran Shocks US NAVY : COL. Larry Wilkerson & Patrick 
+2026-12-05_20:45: clean_title: Title out:Iran Drops F-16 Strike Bombshell On Trump, Bigger War Looms : Stanislav Krapivnik 
+2026-12-05_20:45: clean_title: Title out:Alastair Crooke: USS Roosevelt Begins Massive Iran Strike? Israel's Blackmail Hits 
+2026-12-05_20:45: clean_title: Title out:Alastair Crooke: Iran Shatters US Naval Blockade, Netanyahu Finished! 
+2026-12-05_20:45: clean_title: Title out:Ww3 Alert: Putin Readies Baltic War, Iran Repels US : Larry Johnson & Matt Ehret 
+2026-12-05_20:45: clean_title: Title out:Breaking: Thousands Of US Troops To Strike Cuba? Yemeni Missiles Pound Saudi Forces 
+2026-12-05_20:45: clean_title: Title out:Confirmado: Iran Destruye Una Bateria Patriot Y Los Ataques Del CENTCOM Fallan : Larry 
+2026-12-05_20:45: clean_title: Title out:Iran Hacks Starlink, Musk Furious As CENTCOM Retreats To Israel : Seyed M. Marandi 
+2026-12-05_20:45: clean_title: Title out:Nucleaire Russie-OTAN : Escalade, L'Iran Saigne L'US NAVY : COL. Larry Wilkerson, 
+2026-12-05_20:45: clean_title: Title out:Iran Blows Up Trump's Invasion Plan! Israel Schemes Total War : Patrick Henningsen 
+2026-12-05_20:45: clean_title: Title out:Scott Ritter: Iran Exposes US-Israeli OP, Intercepts F-16 As Putin Readies NATO War 
+2026-12-05_20:45: clean_title: Title out:US Army Flees UK Base, Iran Forces Bessent Into Bunker : Patrick Henningsen & Daniel 
+2026-12-05_20:45: clean_title: Title out:Pepe Escobar: Iran Amasses Troops To Smash US Blockade, Netanyahu Pleads Trump For War 
+2026-12-05_20:45: clean_title: Title out:Pepe Escobar: Trump & Israel Strike Iran? This War Bombshell Changes Everything 
+2026-12-05_20:45: clean_title: Title out:US & Iran Clash IN Hormuz, 7 Drones Sink Russian Warship! : LT. COL Anthony Aguilar 
+2026-12-05_20:45: clean_title: Title out:Iran Rains Missiles On Eight US Bases As Trump's Attack Backfires : Kj Noh 
+2026-12-05_20:45: clean_title: Title out:Europe Starts Ww3 With Russia? Israel's Insane Iran Strike Exposed : Mark Sleboda 
+2026-12-05_20:45: clean_title: Title out:Iran Vows Strike On Dimona, US Evacuates Middle East : Dan Kovalik, Ramzy Baroud & 
+2026-12-05_20:45: clean_title: Title out:Putin & Iran On Brink Of World War With NATO, Europe Implodes : Clare Daly & Mick 
+2026-12-05_20:45: query_youtube: Creating listing for QKEY:dialogueworks, query is strict
+2026-12-05_20:45: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Rt News
-	-> ENGINE:rumble
-	-> LIST:rumble
-	-> QKEY:rtnews
-	-> QTYPE:channel
-2026-12-04_11:08: query_rumble: QUERY:channel
-2026-12-04_11:08: query_rumble: Listing for QKEY:rtnews contains 22 rows
-2026-12-04_11:08: download_select: _FIELD_LEN[AUTHOR]:9,_FIELD_LEN[AGE]:22
-2026-12-04_11:09: Starting download for URL: https://rumble.com/v7jd22y-crosstalk-who-blinks-first.html (Cookies: none)
-2026-12-04_11:09: yt CMDLINE:false
-2026-12-04_11:09: yt URL:https://rumble.com/v7jd22y-crosstalk-who-blinks-first.html
-2026-12-04_11:09: yt Executed from: script COOKIES:null
-2026-12-04_11:09: Logging to /home/kmiller/.local/share/yts/yts_25609.log
-2026-12-04_11:09: action_do: GENERATING HEADER
-2026-12-04_11:09: clean_title: Title out:RT News - Crosstalk # WHO Blinks First? 
-2026-12-04_11:11: action_do:Download complete                                                                   
-2026-12-04_11:11: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/CrossTalk_Who_blinks_first-[v7h6p5g].mp4
-2026-12-04_11:11: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/CrossTalk_Who_blinks_first-[v7h6p5g].mp4
-2026-12-04_11:11: clean_title: Title out:RT News - Crosstalk WHO Blinks First 
-2026-12-04_11:11: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/RT News - Crosstalk WHO Blinks First.mp4
-2026-12-04_11:11: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_25609.log was cleared for:rtnews from:action_do
+ 	-> DKEY:Dialogue Works
+	-> ENGINE:youtube
+	-> FILTER:no-filter
+	-> LIST:youtube
+	-> QKEY:dialogueworks
+	-> RANGE:all
+	-> STRICT:strict
+2026-12-05_20:45: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "dialogueworks"
+2026-12-05_20:45: clean_title: Title out:Alex Krainer: It's Starting: Massive Shifts Are Reshaping Middle East & Europe 
+2026-12-05_20:45: clean_title: Title out:Breaking: U.S. Launches Airstrikes On Iranian Air Defense Sites -w Matt Bracken 
+2026-12-05_20:45: clean_title: Title out:COL. Larry Wilkerson & Larry Johnson: Massive Crowds Flood Airport Road On 'Friday Of 
+2026-12-05_20:45: clean_title: Title out:Matthew Hoh: They Will Face Destruction Never Seen Before 
+2026-12-05_20:45: clean_title: Title out:Seyed M. Marandi: Everything Would Be Brought To Zero 
+2026-12-05_20:45: clean_title: Title out:Matt Bracken: 'It's Not Moving'--Why This Target IS About To Be Hit Hard 
+2026-12-05_20:45: clean_title: Title out:Stanislav Krapivnik: This Just Spiraled Out Of Control 
+2026-12-05_20:45: clean_title: Title out:COL. Larry Wilkerson: Moment Every Military Plan Became Obsolete 
+2026-12-05_20:45: clean_title: Title out:'All Hell Set To Break Loose By End Of September'--What We Know - W Pepe Escobar 
+2026-12-05_20:45: clean_title: Title out:Seyed M. Marandi: Breaking: Iran Downs F-16, Seizes Unmanned Naval Craft & Strikes 4 
+2026-12-05_20:45: clean_title: Title out:Scott Ritter: One Of Dumbest Military Moves Ever 
+2026-12-05_20:45: clean_title: Title out:COL. Larry Wilkerson & Larry Johnson: They're Walking Into Disaster With No Plan At 
+2026-12-05_20:45: clean_title: Title out:Nima R. Alkhorshid: Breaking: Iranian Missile Shoots Down U.S. F-16 
+2026-12-05_20:45: clean_title: Title out:Mark Sleboda: Turning Point That Destroyed The Entire Plan 
+2026-12-05_20:45: clean_title: Title out:COL. Larry Wilkerson & Larry Johnson: Panic Has Begun -- 'This IS A Full-Throated 
+2026-12-05_20:45: clean_title: Title out:Richard Wolff & Michael Hudson: 100 Days Economic Outcast Against Iran--EU Expands War 
+2026-12-05_20:45: clean_title: Title out:Amb. Chas Freeman: Breaking: Iranian Ship Defies U.S. Blockade--Lebanese Army Launches 
+2026-12-05_20:45: clean_title: Title out:Anthony Aguilar & Larry Johnson: Ansarallah Hits Top Syrian Advisers--Saudi Arabia 
+2026-12-05_20:45: clean_title: Title out:Nima R. Alkhorshid: Iran Just Did Unthinkable--And Nothing Changed 
+2026-12-05_20:45: Starting download for URL: https://www.youtube.com/watch?v=yo6A6ZNiHDU (Cookies: none)
+2026-12-05_20:45: yt CMDLINE:false
+2026-12-05_20:45: yt URL:https://www.youtube.com/watch?v=yo6A6ZNiHDU
+2026-12-05_20:45: yt Executed from: script COOKIES:null
+2026-12-05_20:45: Logging to /home/kmiller/.local/share/yts/yts_29126.log
+2026-12-05_20:45: action_do: GENERATING HEADER
+2026-12-05_20:45: clean_title: Title out:Dialogue Works - Alex Krainer: It's Starting: Massive Shifts Are 
+2026-12-05_20:46: action_do:Download complete                                                                   
+2026-12-05_20:46: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Alex_Krainer_-_It_s_Starting_-_Massive_Shifts_Are_Reshaping_the_Middle_East_Europe-[yo6A6ZNiHDU].mp4
+2026-12-05_20:46: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Alex_Krainer_-_It_s_Starting_-_Massive_Shifts_Are_Reshaping_the_Middle_East_Europe-[yo6A6ZNiHDU].mp4
+2026-12-05_20:46: clean_title: Title out:Dialogue Works - Alex Krainer - It's Starting - Massive Shifts Are Reshaping Middle 
+2026-12-05_20:46: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Dialogue Works - Alex Krainer - It's Starting - Massive Shifts Are Reshaping Middle.mp4
+2026-12-05_20:46: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_29126.log was cleared for:dialogueworks from:action_do

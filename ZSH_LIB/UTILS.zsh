@@ -42,7 +42,7 @@ arg_parse () {
 	local NDX
 	local KEY
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	NDX=0
 	for A in ${@};do
@@ -94,7 +94,7 @@ assoc_del_key () {
 	emulate -LR zsh
 	setopt extended_glob
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -${(Pt)1}- != *-association-* ]]; then
 		return 120 # Fail early if $1 is not the name of an associative array
@@ -109,7 +109,7 @@ assoc_del_key () {
 boolean_color () {
 	local STATE=${1}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	case ${STATE} in
 		0) echo ${GREEN_FG};;
@@ -130,7 +130,7 @@ boolean_color_word () {
 	local STATE=${1}
 	local ANSI_ECHO=false
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ ${#} -eq 2 ]] && ANSI_ECHO=true
 	
@@ -160,7 +160,7 @@ center_wdw () {
 	local MAX_IDS=3 # Testing shows as many as 3 id's generated per execution
 	local X
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	logit ${LOG} "${0}: DIMS:${DIMS}"
 	logit ${LOG} "${0}: RES_W:${RES_W} RES_H:${RES_H}"
@@ -213,7 +213,7 @@ clock () {
 cmd_get_raw () {
 	local CMD_LINE
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	fc -R
 	CMD_LINE=("${(f)$(fc -lnr | head -1)}") # Parse raw cmdline
@@ -295,7 +295,7 @@ format_pct () {
 	local -F8 P8
 	local PCT
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	# Decrease decimal places based on intensity
 	P8=${ARG}
@@ -326,7 +326,7 @@ func_delete () {
 	local FUNC=${1}
 	local FN=${2}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	sed -i "/${FUNC}.*() {/,/^}/d" ${FN}
 }
@@ -334,7 +334,7 @@ func_delete () {
 func_list () {
 	local FN=${1}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	grep --color=never -P "^\S.*() {\s*$" < ${FN} | cut -d'(' -f1 | sed -e 's/^[[:space:]]*//'
 }
@@ -343,7 +343,7 @@ func_normalize () {
 	local FN=${1}
 	local NEXT_PASS=''
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	perl -pe 's/^(function\s+)(.*) (\{.*)/${2} () ${3}/g' < ${FN} > ${FN}_.pass_1
 
@@ -358,7 +358,7 @@ func_print () {
 	local FN=${1}
 	local FUNC=$(str_trim ${2})
 	
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	perl -ne "print if /^${FUNC}\s+\(\) {/ .. /^}$/" ${FN} | perl -pe 's/^}$/}\n/g'
 }
@@ -368,7 +368,7 @@ get_delim_field_cnt () {
 	local FCNT=0
 	local DELIM=$(parse_find_valid_delim ${DELIM_ROW})
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -n ${DELIM} ]];then
 		FCNT=$(echo ${DELIM_ROW} | grep -o ${DELIM} | wc -l)
@@ -411,7 +411,7 @@ get_keys () {
 	local MY_PPID=${PPID}
 	local RESP=?
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	#while read -s -t 0.001 -k 1 DRAIN >/dev/null 2>&1; do :; done # ENTRY DRAIN: Clear any leftover garbage in the buffer
 
@@ -469,7 +469,7 @@ inline_vi_edit () {
 	local COL=${4}
 	local PERL_SCRIPT=''
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	stty echo
 	cursor_on
@@ -558,7 +558,7 @@ is_empty_dir () {
 	local DIR=${1}
 	local RVAL=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ -d ${DIR} ]] && RVAL=$(ls -A ${DIR} | wc -l)
 
@@ -574,7 +574,7 @@ is_empty_dir () {
 is_file () {
 	local TEXT="${@}"
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ -f ${TEXT:Q} ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: ${TEXT} RC=0"
@@ -601,7 +601,7 @@ is_singleton () {
 	local EXEC_NAME=${1}
 	local INSTANCES=$(pgrep -fc ${EXEC_NAME})
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${INSTANCES} -eq 0 ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: EXEC:${EXEC_NAME} INSTANCES:${INSTANCES} RC=0"
@@ -615,7 +615,7 @@ is_singleton () {
 is_symbol_dir () {
 	local ARG=${1}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${ARG} =~ '^[\.~]$' ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: ${ARG} RC=0"
@@ -630,7 +630,7 @@ kbd_activate () {
 	local KEYBOARD_DEV=''
 	local RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${XDG_SESSION_TYPE:l} != 'x11' ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: NOT X11 RC=1"
@@ -653,7 +653,7 @@ kbd_get_keyboard_id () {
 	local KEYBOARD_DEV=''
 	local RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${XDG_SESSION_TYPE:l} != 'x11' ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: NOT X11 RC=1"
@@ -674,7 +674,7 @@ kbd_suspend () {
 	local KEYBOARD_DEV=''
 	local RC=0
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${XDG_SESSION_TYPE:l} != 'x11' ]];then
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: NOT X11 RC=1"
@@ -692,7 +692,7 @@ kbd_suspend () {
 }
 
 key_wait () {
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	echo -n "Press any key..." && read -sk1
 }
@@ -726,7 +726,7 @@ ls_color () {
 	local F2=''
 	local OBJ=''
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	# Load LS_COLORS into table
 	IFS='='
@@ -755,7 +755,7 @@ max () {
 	local MAX=0
 	local N
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for N in ${NUMLIST};do
 		[[ ${N} -gt ${MAX} ]] && MAX=${N}
@@ -769,7 +769,7 @@ min () {
 	local N
 	local MIN=${NUMLIST[1]}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for N in ${NUMLIST};do
 		[[ ${N} -lt ${MIN} ]] && MIN=${N}
@@ -782,7 +782,7 @@ num_byte_conv () {
 	local BYTES=${1}
 	local WANTED=${2}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	case ${WANTED} in
 		KB) echo $(( ${BYTES} / 1024 ));;
@@ -797,7 +797,7 @@ num_human () {
 	local MEG_D=1048576
 	local KIL_D=1024
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	(
 	if [[ ${BYTES} -gt ${GIG_D} ]];then printf "%10.2fGB" $(( ${BYTES}.0 / ${GIG_D}.0 ))
@@ -822,7 +822,7 @@ parse_find_valid_delim () {
 	local DELIM=''
 	local D
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for D in ${_DELIMS};do
 		grep -q ${D} <<<${LINE}
@@ -845,7 +845,7 @@ parse_get_last_field () {
 
 	read -r LINE
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ -n ${LINE} ]] && echo -n ${LINE} | rev | cut -d"${DELIM}" -f1 | rev
 }

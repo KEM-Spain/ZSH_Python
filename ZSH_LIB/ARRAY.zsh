@@ -6,7 +6,7 @@ arr_elem_index () {
 	local ARRAY_NAME=${1}
 	local VALUE=${2}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	if [[ ${${(P)ARRAY_NAME}[(i)${VALUE}]} -le ${#${(P)ARRAY_NAME}} ]];then
 		echo ${${(P)ARRAY_NAME}[(i)${VALUE}]}
@@ -22,7 +22,7 @@ arr_get_nonzero_count () {
 	local CNT=0
 	local E
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for E in ${A};do
 		[[ ${E} -ne 0 ]] && ((CNT++))
@@ -38,7 +38,7 @@ arr_get_populated_count () {
 	local CNT=0
 	local E
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for E in ${A};do
 		[[ -n ${E} ]] && ((CNT++))
@@ -54,7 +54,7 @@ arr_is_populated () {
 	local STR=""
 	local RC=1
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ ${#ARR} -eq 0 ]] && return 1
 
@@ -75,7 +75,7 @@ arr_long_elem () {
 	local STR
 	local L
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for L in ${LIST};do
 		STR=$(msg_nomarkup ${L})
@@ -95,7 +95,7 @@ arr_long_elem_len () {
 	local STR
 	local L
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for L in ${LIST};do
 		STR=$(msg_nomarkup ${L})
@@ -114,7 +114,7 @@ arr_fn_to_inode () {
 	local INODE=0
 	local L
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for L in ${ARR};do
 		if [[ -f ${L} ]];then
@@ -127,7 +127,7 @@ arr_in_array () {
 	local ARRAY_NAME=${1}
 	local ELEMENT=${2}
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	[[ ${${(P)ARRAY_NAME}[(i)${ELEMENT}]} -le ${#${(P)ARRAY_NAME}} ]] && return 0
 
@@ -138,7 +138,7 @@ arr_inode_to_fn () {
 	local -a ARR=(${@})
 	local L
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
 	for L in ${ARR};do
 		FN=$(find -inum ${L})

@@ -1,18 +1,48 @@
 #compdef tvi
 
 _tvi() {
-  local -a TVI_DIRS
-  TVI_DIRS=()
+  local -a _TVI_DIRS
+  local -a _SHARE_SUBDIRS
+  local -a _PRIORITY_FILES
+  local _DIR
+  local _MAX_PRIORITY
+  _TVI_DIRS=()
+  _SHARE_SUBDIRS=()
+  _PRIORITY_FILES=()
+  _DIR=""
+  _MAX_PRIORITY=15
 
-  TVI_DIRS=(
-    ~
-    /home/kmiller/.local/share
-    /usr/local/bin
-    /usr/local/bin/system
-    /usr/local/bin/system/launchers
-    /usr/local/lib
-    /usr/local/etc
+  _TVI_DIRS=(
+    "${HOME}/.local/share"
+    "${HOME}"
+    "/usr/local/bin"
+    "/usr/local/bin/system"
+    "/usr/local/bin/system/launchers"
+    "/usr/local/lib"
+    "/usr/local/etc"
   )
 
-  _files -W TVI_DIRS
+  if [[ -d "${HOME}/.local/share" ]];then
+    _SHARE_SUBDIRS=( "${HOME}/.local/share"/*(/Nom) )
+  fi
+
+  for _DIR in "${_TVI_DIRS[@]}";do
+    if [[ -d "${_DIR}" ]];then
+      _PRIORITY_FILES+=( "${_DIR}"/*(.Nom) )
+    fi
+  done
+
+  if (( ${#_PRIORITY_FILES[@]} > _MAX_PRIORITY ));then
+    _PRIORITY_FILES=( "${_PRIORITY_FILES[@]:0:${_MAX_PRIORITY}}" )
+  fi
+
+  if (( ${#_SHARE_SUBDIRS[@]} > 0 ));then
+    compadd -V tvi-share-dirs -S '/' -q -f -- "${_SHARE_SUBDIRS[@]}"
+  fi
+
+  if (( ${#_PRIORITY_FILES[@]} > 0 ));then
+    compadd -V tvi-priority-files -f -- "${_PRIORITY_FILES[@]}"
+  fi
+
+  _files
 }

@@ -1,8 +1,38 @@
 #compdef tvi
-_files -W ~ tvi
-_files -W /usr/local/bin tvi
-_files -W /usr/local/bin/system tvi
-_files -W /usr/local/bin/system/launchers tvi
-_files -W /usr/local/lib tvi
-_files -W /usr/local/etc tvi
-_files -W /home/kmiller/.local/share tvi
+
+_tvi() {
+  local -a _TVI_DIRS
+  local -a _PRIORITY_FILES
+  local _DIR
+  local _MAX_PRIORITY
+  _TVI_DIRS=()
+  _PRIORITY_FILES=()
+  _DIR=""
+  _MAX_PRIORITY=20
+
+  _TVI_DIRS=(
+    "${HOME}/.local/share"
+    "${HOME}"
+    "/usr/local/bin"
+    "/usr/local/bin/system"
+    "/usr/local/bin/system/launchers"
+    "/usr/local/lib"
+    "/usr/local/etc"
+  )
+
+  for _DIR in "${_TVI_DIRS[@]}";do
+    if [[ -d "${_DIR}" ]];then
+      _PRIORITY_FILES+=( "${_DIR}"/*(.Nom) )
+    fi
+  done
+
+  if (( ${#_PRIORITY_FILES[@]} > _MAX_PRIORITY ));then
+    _PRIORITY_FILES=( "${_PRIORITY_FILES[@]:0:${_MAX_PRIORITY}}" )
+  fi
+
+  if (( ${#_PRIORITY_FILES[@]} > 0 ));then
+    compadd -V tvi-priority -f -- "${_PRIORITY_FILES[@]}"
+  fi
+
+  _files
+}
