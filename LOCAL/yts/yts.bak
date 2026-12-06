@@ -72,7 +72,7 @@ typeset -aU _LOCAL_LIST=()
 typeset -A _ENG_LIST=(1 youtube 2 rumble)
 typeset -A _MENU_LIST=(1 custom 2 youtube 3 rumble)
 typeset -A _RM_QUERY_LIST=(1 user 2 live 3 channel 4 general)
-typeset -A _YT_FILTER_LIST=(1 filter 2 no-filter)
+typeset -A _YT_CANDIDATE_LIST=(1 filter 2 no-filter)
 typeset -A _YT_RANGE_LIST=(1 all 2 recent 3 min 4 hour 5 day 6 week 7 month 8 year)
 typeset -A _YT_STRICT_LIST=(1 strict 2 no-strict)
 
@@ -94,7 +94,7 @@ _FIELD_CONFIG[engine]="4|menu|Select Engine|_QUERY_OPTS[ENGINE]|_ENG_LIST|LIST|c
 _FIELD_CONFIG[range]="5|menu|Select Video Date Range|_QUERY_OPTS[RANGE]|_YT_RANGE_LIST|ENGINE|youtube"
 _FIELD_CONFIG[strict]="6|menu|Select Strict option|_QUERY_OPTS[STRICT]|_YT_STRICT_LIST|ENGINE|youtube"
 _FIELD_CONFIG[query]="7|menu|Select Query Type|_QUERY_OPTS[QTYPE]|_RM_QUERY_LIST|ENGINE|rumble"
-_FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_FILTER_LIST|ENGINE|youtube"
+_FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_CANDIDATE_LIST|ENGINE|youtube"
 
 INF_H=5
 INF_W=$((_CONT_WIDTH - 4 ))
@@ -711,7 +711,7 @@ _fav_menu_prompt () {
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
 		[[ ${TARGET_REF} == "_YT_STRICT_LIST" ]] && MATCH=${_QUERY_OPTS[STRICT]}
-		[[ ${TARGET_REF} == "_YT_FILTER_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
+		[[ ${TARGET_REF} == "_YT_CANDIDATE_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
 		[[ ${TARGET_REF} == "_YT_RANGE_LIST" ]] && MATCH=${_QUERY_OPTS[RANGE]}
 		[[ ${TARGET_REF} == "_RM_QUERY_LIST" ]] && MATCH=${_QUERY_OPTS[QUERY]}
 
@@ -1581,7 +1581,7 @@ query_rumble () {
 
 query_youtube () {
 	local -A YOUTUBE_MAP=("age" 1 "author" 2 "title" 3 "url" 4 "time" 5)
-	local -a FILTER_LIST=()
+	local -a CANDIDATE_LIST=()
 	local -a QUERY_LIST=()
 	local AGE AUTHOR TITLE URL TIME AGETIME
 	local CLEAN_AUTHOR=''
@@ -1597,7 +1597,7 @@ query_youtube () {
 	local STR=''
 	local STRICT_ARG=''
 	local TRY=0
-	local F L
+	local C K L
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1635,7 +1635,7 @@ query_youtube () {
 	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}:QUERY_LIST:$(for L in ${QUERY_LIST};do echo ${L};done)"
 
 	NDX=0
-	FILTER_LIST=()
+	CANDIDATE_LIST=()
 	for L in ${QUERY_LIST};do # Initial collection
 		((NDX++))
 		[[ ${L:l} =~ "\bmatched\b" ]] && DATA=true && continue
@@ -1651,28 +1651,28 @@ query_youtube () {
 		STR=$(str_to_ascii <<<${L}) # Scrub non ascii
 		STR=${STR:s/Streamed //} # Strip age of excess text
 
-		FILTER_LIST+=${STR}
+		CANDIDATE_LIST+=${STR}
 	done
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} FILTER_LIST:${FILTER_LIST} rows"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} CANDIDATE_LIST:${CANDIDATE_LIST} rows"
 
 	_FIELD_LEN=()
-	for F in ${FILTER_LIST};do # Filter collection
-		TITLE="${${(@s/|/)F}[${YOUTUBE_MAP[title]}]}"
-		URL="${${(@s/|/)F}[${YOUTUBE_MAP[url]}]}"
-		AGE="${${(@s/|/)F}[${YOUTUBE_MAP[age]}]}"
-		TIME="${${(@s/|/)F}[${YOUTUBE_MAP[time]}]}"
+	for C in ${CANDIDATE_LIST};do # Filter collection
+		TITLE="${${(@s/|/)C}[${YOUTUBE_MAP[title]}]}"
+		URL="${${(@s/|/)C}[${YOUTUBE_MAP[url]}]}"
+		AGE="${${(@s/|/)C}[${YOUTUBE_MAP[age]}]}"
+		TIME="${${(@s/|/)C}[${YOUTUBE_MAP[time]}]}"
 		AGETIME="(${AGE} ${TIME})"
-		AUTHOR="${${(@s/|/)F}[${YOUTUBE_MAP[author]}]}";
+		AUTHOR="${${(@s/|/)C}[${YOUTUBE_MAP[author]}]}";
 		AUTHOR=$(strip_unwanted <<<${AUTHOR}); 
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
-			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} ]];then
+			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
 				msg_box -x 16 "Filtering..."
-				logit ${_YT_DBG_LOG} "${0}: Video:${TITLE[1,30]} - filtered AUTHOR:${CLEAN_AUTHOR} != ${CLEAN_DKEY}"
+				logit ${_YT_DBG_LOG} "${0}: Video:${TITLE[1,30]} - FILTERED AUTHOR:${CLEAN_AUTHOR} != ${CLEAN_DKEY} or ${_QUERY_OPTS[QKEY]}"
 				continue
 			fi
 		fi

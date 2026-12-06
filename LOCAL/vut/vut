@@ -102,7 +102,7 @@ info () {
 			[[ ${L:l} =~ 'subtitle:' ]] && SUB=internal
 			[[ ${L:l} =~ 'duration:' ]] && DUR="${(s/ /)${(z)${(@s/ /)L}}[2]/,/}"
 			[[ ${L:l} =~ 'video:[[:space:]]*([^[:space:],]+).*[[:space:]]([0-9]{3,}x[0-9]{3,})' ]] && VID=${match[1]} && RES=${match[2]}
-			[[ ${L:l} =~ 'audio:[[:space:]]*([^[:space:]]+)' ]] && AUD=$match[1]
+			[[ ${L:l} =~ 'audio:[[:space:]]*([^[:space:]]+)' ]] && AUD=${${match[1]}:gs/,//}
 		done
 
 		SDUR=${DUR}
@@ -178,6 +178,8 @@ ___EOF
 	#--End GetOpts--
 
 	# Execution
+	# TODO: add "ffmpeg -i input.mkv -c:v copy -af "pan=stereo|FL=0.5*FC+0.7*FL+0.3*BL|FR=0.5*FC+0.7*FR+0.3*BR" -c:a aac -b:a 256k
+	# fixed_stereo.mkv" to fix surround sound vids to stereo
 	[[ ${_DEBUG} -eq 0 ]] && do_smcup
 
 	if [[ ${#} -eq 0 ]];then

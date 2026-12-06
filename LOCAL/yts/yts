@@ -309,7 +309,7 @@ action_do () {
 						[[ ${LOG_LINE:l} == *destination* ]] && continue
 
 						case ${LOG_LINE:l} in
-							*merging*|*moving*|*fixing*)
+							*merging*|*moving*|*fixing*|*100*)
 								spinner stop
 								_DOWNLOADS[${M}]=true
 								MSG="Download complete"

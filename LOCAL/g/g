@@ -30,9 +30,9 @@ source ${_LIB_DIR}/LIB_DEPS.zsh
 _COL_MAX=160
 
 # Declarations
-typeset -a LIST
-typeset -a RAWLIST
-typeset -a GREP_OPTS=()
+typeset -a _LOCAL_LIST=()
+typeset -a _RAWLIST=()
+typeset -a _GREP_OPTS=()
 
 # Vars
 _TRUNC_CNT=0
@@ -108,7 +108,7 @@ usage () {
 
 OPTSTR=":HDABILFO:P:lLhm:nort:vw"
 
-GREP_OPTS=(-P -I -d skip)
+_GREP_OPTS=(-P -I -d skip)
 
 FILELIST=false
 FILE_OUT=''
@@ -168,17 +168,17 @@ SEARCHTERM="${@}"
 [[ ${GR_OPT_FN} == '--no-filename' && -z ${FILE_OUT} ]] && exit_leave "${_SCRIPT_TAG} Option:-h is only valid in combination with option:-O"
 
 # Set grep options
-GREP_OPTS+=${GR_OPT_CASE}
-GREP_OPTS+=${GR_OPT_COLOR}
-GREP_OPTS+=${GR_OPT_FN}
-GREP_OPTS+=${GR_OPT_INVERT}
-GREP_OPTS+=${GR_OPT_LINE}
-GREP_OPTS+=${GR_OPT_LIST}
-GREP_OPTS+=${GR_OPT_LITERAL}
-GREP_OPTS+=${GR_OPT_MAX_MATCH}
-GREP_OPTS+=${GR_OPT_ONLY}
-GREP_OPTS+=${GR_OPT_RECURSE}
-GREP_OPTS+=${GR_OPT_WORD}
+_GREP_OPTS+=${GR_OPT_CASE}
+_GREP_OPTS+=${GR_OPT_COLOR}
+_GREP_OPTS+=${GR_OPT_FN}
+_GREP_OPTS+=${GR_OPT_INVERT}
+_GREP_OPTS+=${GR_OPT_LINE}
+_GREP_OPTS+=${GR_OPT_LIST}
+_GREP_OPTS+=${GR_OPT_LITERAL}
+_GREP_OPTS+=${GR_OPT_MAX_MATCH}
+_GREP_OPTS+=${GR_OPT_ONLY}
+_GREP_OPTS+=${GR_OPT_RECURSE}
+_GREP_OPTS+=${GR_OPT_WORD}
 
 # Limit to file type if specified
 FTYPE_MSG='all'
@@ -191,19 +191,19 @@ else
 fi
 
 # Build CMD
-CMD="grep --color=never ${GREP_OPTS} '"${SEARCHTERM}"' ${FLIST}"
-CMD_MSG="grep ${GREP_OPTS} \"${SEARCHTERM}\""
+CMD="grep --color=never ${_GREP_OPTS} '"${SEARCHTERM}"' ${FLIST}"
+CMD_MSG="grep ${_GREP_OPTS} \"${SEARCHTERM}\""
 
 # Execute CMD
-RAWLIST=("${(f)$(eval ${CMD})}")
-[[ ${_DEBUG} -gt 1 ]] && dbg "${0}:${LINENO} RAWLIST:${RAWLIST}" || dbg "${0}:${LINENO} RAWLIST:${#RAWLIST}"
+_RAWLIST=("${(f)$(eval ${CMD})}")
+[[ ${_DEBUG} -gt 1 ]] && dbg "${0}:${LINENO} _RAWLIST:${_RAWLIST}" || dbg "${0}:${LINENO} _RAWLIST:${#_RAWLIST}"
 
 # Output to file if specified
 if [[ -n ${FILE_OUT} ]];then
 	[[ -e ${FILE_OUT} ]] && /bin/rm -f ${FILE_OUT}
-	if arr_is_populated "${RAWLIST}";then
+	if arr_is_populated "${_RAWLIST}";then
 		msg_box "Saving output to file:${FILE_OUT}"
-		for L in ${RAWLIST};do
+		for L in ${_RAWLIST};do
 			FN=${${(s/:/)L}[1]}
 			LN=${${(s/:/)L}[2,-1]}
 			[[ ${#LN} -gt ${_COL_MAX} ]] && { LN=${LN[1,${_COL_MAX}]} && (( _TRUNC_CNT++ )) }
@@ -220,13 +220,16 @@ fi
 LONGEST_FN=0
 LONGEST_LN=0
 NDX=0
-for L in ${(uo)RAWLIST};do
+for L in ${(uo)_RAWLIST};do
 	((NDX++))
 	if [[ ${FILELIST} == 'false' ]];then
 		clear
-		tput cup 0 0; tput el; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${#RAWLIST} $(( NDX * 100. / ${#RAWLIST} ))
+		tput cup 0 0; tput el; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${#_RAWLIST} $(( NDX * 100. / ${#_RAWLIST} ))
 	fi
-	FN=${${(s/:/)$(str_no_ansi ${L})}[1]}
+
+	# TODO: investigate no results through testing 
+	[[ -n ${GR_OPT_LINE} ]] && FN=${${(s/:/)$(str_no_ansi ${L})}[1]} || FN=$(str_no_ansi ${L})
+
 	[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue
 	FTYPE=$(file -L ${FN})
 	[[ ${_DEBUG} -gt 0 && (! ${FTYPE} =~ 'text') ]] && dbg "${0}:${LINENO} File:${FN} rejected - not text:${FTYPE}" 
@@ -248,14 +251,14 @@ for L in ${(uo)RAWLIST};do
 	fi
 	[[ ${#FNP} -gt ${LONGEST_FN} ]] && LONGEST_FN=${#FNP}
 	[[ ${#LN} -gt ${LONGEST_LN} ]] && LONGEST_LN=${#LN}
-	LIST+="${FNP}|${LN}"
+	_LOCAL_LIST+="${FNP}|${LN}"
 done
 echo "\n" >&2
 
 ((LONGEST_FN++))
 [[ ${LONGEST_FN} -lt 5 ]] && LONGEST_FN=4
 
-if ! arr_is_populated "${LIST}";then
+if ! arr_is_populated "${_LOCAL_LIST}";then
 	do_rmcup
 	echo "${WHITE_FG}Grep command${RESET}:${CMD_MSG}" | tr -s '[:space:]'
 	[[ -n ${FTYPE} ]] && FTYPE_MSG=" (of type:${WHITE_FG}${FTYPE}${RESET}) " || FTYPE_MSG=' '
@@ -264,7 +267,7 @@ fi
 
 if [[ ${FILELIST} == 'true' ]];then
 	UNIQ=("${(f)$(
-		for L in ${(uo)LIST};do # Unique/sorted
+		for L in ${(uo)_LOCAL_LIST};do # Unique/sorted
 			FN=${${(s/|/)L}[1]}
 			echo ${FN}
 		done
@@ -291,7 +294,7 @@ else
 	tput cup 1 0; echo "${WHITE_FG}CMD${RESET}:${CMD_MSG}" | tr -s '[:space:]'
 	[[ -n ${GR_OPT_RECURSE} ]] && RECURSE_MSG=" (recursive)" || RECURSE_MSG=''
 	[[ ${GR_OPT_CASE} =~ '--ignore-' ]] && CASE_MSG="${E_RESET}(${E_ITALIC}${E_CYAN_FG}case insensitive${E_RESET})" || CASE_MSG="${E_RESET}(${E_ITALIC}${E_BOLD}${E_CYAN_FG}case sensitive${E_RESET})"
-	echo "Path:${WHITE_FG}${PATH_ARG}${RECURSE_MSG}${RESET}, Files:${WHITE_FG}${FTYPE_MSG}${RESET}, Search:${WHITE_FG}${SEARCHTERM}${CYAN_FG}${CASE_MSG}${RESET}, Result:${WHITE_FG}${#RAWLIST}${RESET} lines\n\n"
+	echo "Path:${WHITE_FG}${PATH_ARG}${RECURSE_MSG}${RESET}, Files:${WHITE_FG}${FTYPE_MSG}${RESET}, Search:${WHITE_FG}${SEARCHTERM}${CYAN_FG}${CASE_MSG}${RESET}, Result:${WHITE_FG}${#_RAWLIST}${RESET} lines\n\n"
 	if [[ -n ${LINENUM_OPT} ]];then
 		[[ ${LONGEST_LN} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_LN=$(( (_COL_MAX - LONGEST_FN) - 7 ))
 		REM=$(( (_COL_MAX - LONGEST_FN) - 8)) printf "${WHITE_FG}%-*s %5s %-*s${RESET}\n" ${LONGEST_FN} "File" "Line" ${LONGEST_LN} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
@@ -306,7 +309,7 @@ else
 	fi
 
 	NDX=0
-	for L in ${LIST};do
+	for L in ${(on)_LOCAL_LIST};do
 		((NDX++))
 		[[ $(( NDX % 2 )) -ne 0 ]] && BAR=${BLACK_BG} || BAR=''
 		FN=${${(s/|/)L}[1]}
