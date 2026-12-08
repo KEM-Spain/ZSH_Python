@@ -365,14 +365,14 @@ space () {
   local DIRCNT=0
   local SYSTEM_TOTAL=0
 
-  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   # Functions
   convert_GMK () {
     local ARG=${1}
     local NUM=${ARG[1,-2]}
 
-    [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+    [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
     case ${ARG[-1]} in
       G) echo ${NUM} ;;
@@ -568,7 +568,7 @@ unplug () {
   local NDX=0
   local L M
 
-  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   read -r -d '' DESC<<__EOF
 Unmount and power off connected external drive
@@ -636,7 +636,7 @@ usbdisks () {
   local USBS=''
   local U F
 
-  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   read -r -d '' DESC<<__EOF
 Show usb disk details
@@ -693,7 +693,7 @@ fstab_info () {
     DEVS+=("${L:A}")  # Automatically resolves the L to /dev/sdX
   done
 
-  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
+  [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
   # Execution
 

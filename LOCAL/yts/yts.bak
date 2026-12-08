@@ -86,6 +86,7 @@ _MAX_CONT_HDR=70 # Continuous box headers
 _MAX_MSG_LEN=$(( _CONT_COORDS[W] - 2 )) # Continuous box msgs
 _MAX_FILE_LEN=120 # Output filenames
 _MAX_LIST_TITLE=90 # List display
+_MAX_CONT_LINE=$(( _CONT_COORDS[X] + _CONT_COORDS[H] - 2 ))
 
 _FIELD_CONFIG[qkey]="1|text|Enter QUERY key|_QUERY_OPTS[QKEY]|0|"
 _FIELD_CONFIG[dkey]="2|text|Enter DISPLAY key|_QUERY_OPTS[DKEY]|1|"
@@ -170,7 +171,10 @@ action_do () {
 	local TRANS_ERR_CNT=0
 	local TRANS_ERR_MSG=0
 	local URL=''
-	local M X Y W
+	local M=''
+	local X=0
+	local Y=0
+	local W=0
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -309,12 +313,13 @@ action_do () {
 						[[ ${LOG_LINE:l} == *destination* ]] && continue
 
 						case ${LOG_LINE:l} in
-							*merging*|*moving*|*fixing*)
+							*merging*|*moving*|*fixing*|*100%*)
 								spinner stop
 								_DOWNLOADS[${M}]=true
 								MSG="Download complete"
 								MSG="$(str_rpad ${MSG} ${_MAX_MSG_LEN})"
-								msg_box -C -jl "<B><g>${MSG}<N>"
+								tcup ${_MAX_CONT_LINE} $(( _CONT_COORDS[Y] + 1 )); echo "${BOLD}${GREEN_FG}${MSG}${RESET}"
+								#msg_box -C -jl "<B><g>${MSG}<N>"
 								logit ${_YT_DBG_LOG} "${0}:${MSG}"
 								post_process ${DEST_AUTHOR}
 								log_add ${M}
@@ -363,7 +368,7 @@ action_do () {
 }
 
 action_warn () {
-	local M
+	local M=''
 	
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -433,10 +438,11 @@ clean_title () {
 download_select () {
 	local SEARCHTERM=${1}
 	local SEARCHTYPE=''
-	local TITLE
-	local FLST
-	local STR
-	local L F
+	local TITLE=''
+	local FLST=''
+	local STR=''
+	local L=''
+	local F=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -572,9 +578,11 @@ fav_manage () {
 	local ADD_CANCELLED=false
 	local EDIT_CANCELLED=false
 	local RC=0
-	local F I K
+	local F=''
+	local I=0
+	local K=''
 
-	if [[ ${MODE} == 'edit' ]]; then
+	if [[ ${MODE} == 'edit' ]];then
 		msg_box -p -PC -H1 "<c>Editing favorite<N>|DKEY:<w>${_QUERY_OPTS[DKEY]}<N>|ENGINE:<w>${_QUERY_OPTS[ENGINE]}<N>"
 		[[ ${_MSG_KEY:l} != 'y' ]] && return 1
 		msg_box_clear
@@ -589,11 +597,11 @@ fav_manage () {
 	done | sort -n | cut -d' ' -f2)"})
 
 	_FAV_KEYS=()
-	for (( I = 1; I <= ${#FIELD_ORDER}; I++ )); do
+	for (( I = 1; I <= ${#FIELD_ORDER}; I++ ));do
 		_INLINE_BOX[X]=$(( _INLINE_BOX[X] + I - 1 ))
 		FIELD="${FIELD_ORDER[I]}"
 
-		if [[ ${MODE} == 'edit' ]]; then
+		if [[ ${MODE} == 'edit' ]];then
 			fav_fields ${MODE} "${FIELD}" "${_QUERY_OPTS[${(U)FIELD}]}"
 			RC=${?}
 		else
@@ -601,22 +609,22 @@ fav_manage () {
 			RC=${?}
 		fi
 
-		if [[ ${RC} -eq 1 ]]; then
+		if [[ ${RC} -eq 1 ]];then
 			case ${MODE} in
 				add) msg_box -t2 "<r>Add Cancelled<N>"; ADD_CANCELLED=true;;
 				edit) msg_box -t2 "<r>Edit Cancelled<N>"; EDIT_CANCELLED=true;;
 			esac
 			break    # User pressed 'q' or aborted; stop processing
-		elif [[ ${RC} -eq 2 ]]; then
+		elif [[ ${RC} -eq 2 ]];then
 			continue # Prerequisite gating check not met; skip field
 		fi
 
 		# RC=0 falls through naturally to record _FAV_VALUE whether it's new or retained!
 		case ${FIELD} in
 			qkey)
-				if [[ ${MODE} == 'add' ]]; then
+				if [[ ${MODE} == 'add' ]];then
 					grep -Fiq "${_FAV_VALUE}|" ${_YTS_FAVORITES}
-					if [[ ${?} -eq 0 ]]; then
+					if [[ ${?} -eq 0 ]];then
 						msg_box -p -PK "Query key:<w>${_FAV_VALUE}<N> exists. Key must be unique"
 						msg_box_clear
 						(( I-- ))
@@ -703,10 +711,10 @@ _fav_menu_prompt () {
 	local -a RAW_PAIRS=("${(@Pkv)TARGET_REF}") # Unpack keys and values from array
 	local -A TARGET_MAP=("${RAW_PAIRS[@]}")
 	local -a FORMATTED_ITEMS=()
-	local K
+	local K=''
+	local MATCH=''
 
 	# Numerically sort keys using (ok) to guarantee rendering order
-	local MATCH=''
 	for K in ${(ok)TARGET_MAP};do
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
@@ -807,7 +815,7 @@ fav_select () {
 	local QKEY=''
 	local TAG=''
 	local UNK_TYPE=''
-	local L
+	local L=''
 
 	fav_load
 
@@ -952,7 +960,7 @@ _fav_text_prompt () {
 		INPUT_VAL=$(inline_vi_edit "${TITLE}" "${CURRENT_VALUE}" ${X_COORD} ${Y_COORD}) # Collect user input
 		
 		# If user pressed Enter and kept/returned the exact current value (or empty) during edit mode:
-		if [[ ${MODE} == 'edit' && ( -z "${INPUT_VAL}" || "${INPUT_VAL}" == "${CURRENT_VALUE}" ) ]]; then
+		if [[ ${MODE} == 'edit' && ( -z "${INPUT_VAL}" || "${INPUT_VAL}" == "${CURRENT_VALUE}" ) ]];then
 			_FAV_VALUE="${CURRENT_VALUE}"
 			return 0 # Treat retention as a standard success (0), matching menu prompt behavior!
 		fi
@@ -973,7 +981,7 @@ _fav_text_prompt () {
 
 fav_update () {
 	local FAV_ROW="${@}"
-	local K
+	local K=''
 	local -a LIST=()
 
 	fav_parse_opts "${FAV_ROW}"
@@ -1026,11 +1034,11 @@ is_non_english () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-  if [[ "${INPUT:l}" =~ [áéíóúüñ¿¡àâæçèéêëîïôœùûüÿ] ]]; then
+  if [[ "${INPUT:l}" =~ [áéíóúüñ¿¡àâæçèéêëîïôœùûüÿ] ]];then
     return 0
   fi
 
-  if [[ "${INPUT:l}" =~ (^|[^[:alnum:]_])(el|la|los|las|un|una|y|que|en|de|por|para|es|como|le|les|des|du|au|aux|dans|sur|avec|pour|est|sont|qui|quoi|dont|où|ou|mais|ou|ne|pas|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leur|leurs|ce|cet|cette|ces|l\x27echec|l\x27occident|réalité|realite)([^[:alnum:]_]|$) ]]; then
+  if [[ "${INPUT:l}" =~ (^|[^[:alnum:]_])(el|la|los|las|un|una|y|que|en|de|por|para|es|como|le|les|des|du|au|aux|dans|sur|avec|pour|est|sont|qui|quoi|dont|où|ou|mais|ou|ne|pas|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leur|leurs|ce|cet|cette|ces|l\x27echec|l\x27occident|réalité|realite)([^[:alnum:]_]|$) ]];then
 
 		[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: Input is non english"
     return 0
@@ -1041,7 +1049,7 @@ is_non_english () {
 
 item_decorate () {
 	local NDX=${1}
-	local STR
+	local STR=''
 
 	if [[ ${_DOWNLOADS[${NDX}]} == 'true' ]];then
 		STR="Downloaded..."
@@ -1067,8 +1075,8 @@ job_cancel () {
 
 job_kill () {
 	local -a PIDS=()
-	local PID
-	local P
+	local PID=0
+	local P=''
 
 	PIDS=("${(f)$(pgrep -n "yt-dlp")}")
 	if [[ ${?} -eq 0 ]];then
@@ -1082,6 +1090,7 @@ job_kill () {
 
 	if [[ ! ${functrace[1]} =~ "job_cancel" ]];then # Exit unless cancelled
 		trap - INT # Disable trap
+		g_PRESERVE_LOG=true
 		log_clear "job_kill"
 		exit_leave $(err_msg_exit "Operation cancelled")
 	fi
@@ -1115,7 +1124,7 @@ job_start () {
 }
 
 two_word_limit () {
-  local -a WORDS
+  local -a WORDS=()
 
   WORDS=(${=1})
   echo "${WORDS[1,2]}"
@@ -1123,7 +1132,7 @@ two_word_limit () {
 
 strip_unwanted () {
 	local LINE=''
-	local W
+	local W=''
 
 	read LINE
 
@@ -1310,7 +1319,7 @@ log_update () {
 	local LINE=''
 	local LOG_LINE=''
 	local NEW_LOG=${_YT_DLP_CFG}/log.new
-	local L
+	local L=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1380,7 +1389,8 @@ _parse_rumble () {
 	local TNDX=0
 	local U=0
 	local URL=''
-	local K L
+	local K=''
+	local L=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1458,8 +1468,8 @@ _parse_rumble () {
 
 _parse_rumble_age () {
 	local SECS=${1}
-	local	DTAG=days
-	local	HTAG=hours
+	local DTAG=days
+	local HTAG=hours
 	local DAYS=0
 	local HOURS=0
 	local TODAY=$(date +%s)
@@ -1503,7 +1513,8 @@ post_process () {
 	local MSG="Post Processing"
 	local NEW_FN=''
 	local NDX=0
-	local F K
+	local F=''
+	local K=''
 
 	msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
 
@@ -1535,6 +1546,7 @@ post_process () {
 
 query_rumble () {
 	local QRY=''
+	local K=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1583,7 +1595,12 @@ query_youtube () {
 	local -A YOUTUBE_MAP=("age" 1 "author" 2 "title" 3 "url" 4 "time" 5)
 	local -a CANDIDATE_LIST=()
 	local -a QUERY_LIST=()
-	local AGE AUTHOR TITLE URL TIME AGETIME
+	local AGE=''
+	local AUTHOR=''
+	local TITLE=''
+	local URL=''
+	local TIME=''
+	local AGETIME=''
 	local CLEAN_AUTHOR=''
 	local CLEAN_DKEY=''
 	local DATA=false
@@ -1597,7 +1614,9 @@ query_youtube () {
 	local STR=''
 	local STRICT_ARG=''
 	local TRY=0
-	local C K L
+	local C=''
+	local K=''
+	local L=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1785,7 +1804,7 @@ set_rumble_row () {
 	local NDX=0
 	local TITLE=''
 	local URL=''
-	local L
+	local L=''
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
@@ -1852,9 +1871,9 @@ opt_type () {
 
 parse_opts () {
 	local OPTS=${@}
-	local -a OPTSTR
-	local LETTER_OPT
-	local O
+	local -a OPTSTR=()
+	local LETTER_OPT=''
+	local O=0
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 

@@ -23,7 +23,7 @@ E_ITALIC=$(echo -n "\033[3m")
 # Imports
 [[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
 source ${_LIB_DIR}/LIB_INIT.zsh
-_DEPS+=(MSG.zsh DURABLE.zsh)
+_DEPS+=()
 source ${_LIB_DIR}/LIB_DEPS.zsh
 
 # Constants
@@ -38,7 +38,8 @@ typeset -a _GREP_OPTS=()
 _TRUNC_CNT=0
 
 read -r -d '' DESC<<EOF
-Find files containing <SEARCHTERM> in or below the current directory
+Find files containing <SEARCHTERM> 
+\tin or below the current directory
 \tunless an alternate <PATH> is given
 EOF
 
@@ -196,7 +197,10 @@ CMD_MSG="grep ${_GREP_OPTS} \"${SEARCHTERM}\""
 
 # Execute CMD
 _RAWLIST=("${(f)$(eval ${CMD})}")
-[[ ${_DEBUG} -gt 1 ]] && dbg "${0}:${LINENO} _RAWLIST:${_RAWLIST}" || dbg "${0}:${LINENO} _RAWLIST:${#_RAWLIST}"
+if [[ ${_DEBUG} -ge ${_LOW_DBG} ]];then
+	dbg "${0}:${LINENO} _RAWLIST:\n$(for L in ${_RAWLIST};do echo ${L};done)"
+	dbg "${0}:${LINENO} _RAWLIST:${#_RAWLIST}"
+fi
 
 # Output to file if specified
 if [[ -n ${FILE_OUT} ]];then
@@ -226,28 +230,40 @@ for L in ${(uo)_RAWLIST};do
 		clear
 		tput cup 0 0; tput el; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${#_RAWLIST} $(( NDX * 100. / ${#_RAWLIST} ))
 	fi
+
 	FN=${${(s/:/)$(str_no_ansi ${L})}[1]}
+
 	[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue
+
 	FTYPE=$(file -L ${FN})
 	[[ ${_DEBUG} -gt 0 && (! ${FTYPE} =~ 'text') ]] && dbg "${0}:${LINENO} File:${FN} rejected - not text:${FTYPE}" 
 	[[ ! ${FTYPE} =~ 'text' ]] && continue
-	LN=${${(s/:/)L}[2,-1]}
+
+	LN=$(str_no_ansi ${${(s/:/)L}[2,-1]})
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Cleaned ansi LN:${LN}, Len:${#LN}"
+
 	LN=${LN[1,${_COL_MAX}]} # Limit line length
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Limited length LN:${LN}, Len:${#LN}"
+
 	LN=$(tr -d '\012\015' <<<${LN})
 	LN=$(tr -s '[:space:]' <<<${LN})
 	LN=$(sed 's/[\t\n]/ /' <<<${LN})
 	LN=$(sed 's/\x2a//g' <<<${LN})
 	LN=$(str_trim <<<${LN})
+
 	if [[ ${GR_OPT_COLOR} =~ 'always' ]];then
 		LN=$(perl -pe 's/^\x1b\x5b\x6d\x1b\x5b\x4b\x20/\x1b\x5b\x6d\x1b\x5b\x4b/' <<<${LN}) # Kill the space after 1st seq for even margin
 	fi
+
 	if [[ ${FN:h} != ${PWD} ]];then
 		FNP=$(pathabv -l15 <<<${FN})
 	else
 		FNP=${FN:t}
 	fi
+
 	[[ ${#FNP} -gt ${LONGEST_FN} ]] && LONGEST_FN=${#FNP}
 	[[ ${#LN} -gt ${LONGEST_LN} ]] && LONGEST_LN=${#LN}
+
 	_LOCAL_LIST+="${FNP}|${LN}"
 done
 echo "\n" >&2
@@ -329,4 +345,3 @@ else
 fi
 
 exit_leave
-

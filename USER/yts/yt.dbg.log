@@ -1,12 +1,86 @@
-2026-12-06_22:15: Logging started...
-2026-12-06_22:15: log_update: LOG lines BEFORE update:7 /home/kmiller/.local/share/yts/yts.downloads
-2026-12-06_22:15: log_update: LOG lines AFTER update:7 /home/kmiller/.local/share/yts/yts.downloads
-2026-12-06_22:15: query_rumble:
+2026-12-07_21:01: Logging started...
+2026-12-07_21:01: log_update: LOG lines BEFORE update:10 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-07_21:01: log_update: LOG lines AFTER update:10 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-07_21:01: query_youtube: Creating listing for QKEY:alexchristoforou, query is strict
+2026-12-07_21:01: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Kim Iversen
-	-> ENGINE:rumble
-	-> LIST:rumble
-	-> QKEY:kimiversen
-	-> QTYPE:channel
-2026-12-06_22:15: query_rumble: QUERY:channel
-2026-12-06_22:15: query_rumble: Listing for QKEY:kimiversen contains 24 rows
+ 	-> DKEY:Alex Christoforou
+	-> ENGINE:youtube
+	-> FILTER:no-filter
+	-> LIST:youtube
+	-> QKEY:alexchristoforou
+	-> RANGE:recent
+	-> STRICT:strict
+2026-12-07_21:01: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a recent "alexchristoforou"
+2026-12-07_21:01: clean_title: Title out:Ratcliffe: Russia Stalemate, Cuba Regime Change; CIA Plot To Take Down Tulsi? 
+2026-12-07_21:01: clean_title: Title out:Zelensky: 'Putin Hates Britain'; G20 Meltdown; German Bnd Enters Ukraine 
+2026-12-07_21:01: clean_title: Title out:Lavrov: No NATO, No Ceasefire, Leave US Alone. Trump Victory Lap, Goat. Bolton Prison 
+2026-12-07_21:01: Starting download for URL: https://www.youtube.com/watch?v=5VdPNYUqpxI (Cookies: none)
+2026-12-07_21:01: yt CMDLINE:false
+2026-12-07_21:01: yt URL:https://www.youtube.com/watch?v=5VdPNYUqpxI
+2026-12-07_21:01: yt Executed from: script COOKIES:null
+2026-12-07_21:01: Logging to /home/kmiller/.local/share/yts/yts_30273.log
+2026-12-07_21:01: action_do: GENERATING HEADER
+2026-12-07_21:01: clean_title: Title out:Alex Christoforou - Zelensky: 'Putin Hates Britain'; G20 Meltdown; 
+2026-12-07_21:01: action_do:Download complete                                                                   
+2026-12-07_21:01: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Zelensky_-_Putin_Hates_Britain_G20_Meltdown_German_BND_Enters_Ukraine-[5VdPNYUqpxI].mp4
+2026-12-07_21:01: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Zelensky_-_Putin_Hates_Britain_G20_Meltdown_German_BND_Enters_Ukraine-[5VdPNYUqpxI].mp4
+2026-12-07_21:01: clean_title: Title out:Alex Christoforou - Zelensky - Putin Hates Britain G20 Meltdown German Bnd Enters 
+2026-12-07_21:01: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Alex Christoforou - Zelensky - Putin Hates Britain G20 Meltdown German Bnd Enters.mp4
+2026-12-07_21:01: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_30273.log was cleared for:alexchristoforou from:action_do
+2026-12-07_21:14: query_youtube: Creating listing for QKEY:judgingfreedom, query is not strict
+2026-12-07_21:14: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Judging Freedom
+	-> ENGINE:youtube
+	-> FILTER:filter
+	-> LIST:youtube
+	-> QKEY:judgingfreedom
+	-> RANGE:all
+	-> STRICT:no-strict
+2026-12-07_21:14: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "judgingfreedom"
+2026-12-07_21:14: clean_title: Title out:Alastair Crooke : War Party IS On The March! 
+2026-12-07_21:14: clean_title: Title out:Larry Johnson : Ukraine War Viewed From Moscow 
+2026-12-07_21:14: clean_title: Title out:Prof. Jeffrey Sachs : Netanyahu Out! IS Israel IN More Peaceful Hands? 
+2026-12-07_21:14: clean_title: Title out:Intel Roundtable W Johnson & Kiriakou - Week Of 4-DEC - Weekly Wrap 
+2026-12-07_21:14: clean_title: Title out:Kyle Anzalone : Where IS Antiwar Movement ? 
+2026-12-07_21:14: clean_title: Title out:Real STATE Of The Russian Military : Ft. Larry Johnson And John Kiriakou 
+2026-12-07_21:14: clean_title: Title out:Max Blumenthal : Can Kushner And Witkoff Be Taken Seriously? 
+2026-12-07_21:14: clean_title: Title out:Larry Johnson : WHO Controls Oil? 
+2026-12-07_21:14: clean_title: Title out:Prof. Jefrey Sachs : When Netanyahu IS Ousted 
+2026-12-07_21:14: clean_title: Title out:Matt Hoh : 50,000 Troops Sit And Wait 
+2026-12-07_21:14: clean_title: Title out:Intel Roundtable - 20-NOV : W Larry Johnson & Jim Webb - Weekly Wrap 
+2026-12-07_21:14: clean_title: Title out:Larry Johnson: Why China-Japan-Russia Leak Story Doesn't Add Up 
+2026-12-07_21:14: clean_title: Title out:COL. Lawrence Wilkerson : IS Europe Looking For War? 
+2026-12-07_21:14: clean_title: Title out:Max Blumenthal : Has US Lost Its Gulf Allies? 
+2026-12-07_21:14: clean_title: Title out:Intel Roundtable : Weekly Wrap : 9-OCT 
+2026-12-07_21:14: clean_title: Title out:Phil Giraldi : Did Israel Quietly Attack US Last Month? 
+2026-12-07_21:14: clean_title: Title out:Aaron Mate : Trump's Warfare Failures 
+2026-12-07_21:14: clean_title: Title out:Intel Roundtable W Johnson, Mcgovern, And Joe Kent - Weekly Wrap 24-July 
+2026-12-07_21:14: clean_title: Title out:COL. Douglas Macgregor : Presidents Get Wars They Deserve 
+2026-12-07_21:14: Starting download for URL: https://www.youtube.com/watch?v=AR57g3CoQF8 (Cookies: none)
+2026-12-07_21:14: yt CMDLINE:false
+2026-12-07_21:14: yt URL:https://www.youtube.com/watch?v=AR57g3CoQF8
+2026-12-07_21:14: yt Executed from: script COOKIES:null
+2026-12-07_21:14: Logging to /home/kmiller/.local/share/yts/yts_7429.log
+2026-12-07_21:14: action_do: GENERATING HEADER
+2026-12-07_21:14: clean_title: Title out:Judging Freedom - Prof. Jeffrey Sachs : Netanyahu Out! IS Israel 
+2026-12-07_21:15: action_do:Download complete                                                                   
+2026-12-07_21:15: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Prof._Jeffrey_Sachs_-_NETANYAHU_OUT_Is_Israel_In_More_Peaceful_Hands-[AR57g3CoQF8].mp4
+2026-12-07_21:15: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Prof._Jeffrey_Sachs_-_NETANYAHU_OUT_Is_Israel_In_More_Peaceful_Hands-[AR57g3CoQF8].mp4
+2026-12-07_21:15: clean_title: Title out:Judging Freedom - Prof. Jeffrey Sachs - Netanyahu Out IS Israel IN More Peaceful Hands 
+2026-12-07_21:15: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Judging Freedom - Prof. Jeffrey Sachs - Netanyahu Out IS Israel IN More Peaceful Hands.mp4
+2026-12-07_21:15: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_7429.log was cleared for:judgingfreedom from:action_do
+2026-12-07_21:15: Starting download for URL: https://www.youtube.com/watch?v=BD6_dV59QH0 (Cookies: none)
+2026-12-07_21:15: yt CMDLINE:false
+2026-12-07_21:15: yt URL:https://www.youtube.com/watch?v=BD6_dV59QH0
+2026-12-07_21:15: yt Executed from: script COOKIES:null
+2026-12-07_21:15: Logging to /home/kmiller/.local/share/yts/yts_7866.log
+2026-12-07_21:15: action_do: GENERATING HEADER
+2026-12-07_21:15: clean_title: Title out:Judging Freedom - Kyle Anzalone : Where IS Antiwar Movement ? 
+2026-12-07_21:15: action_do:Download complete                                                                   
+2026-12-07_21:15: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Kyle_Anzalone_-_Where_is_the_AntiWar_Movement-[BD6_dV59QH0].mp4
+2026-12-07_21:15: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Kyle_Anzalone_-_Where_is_the_AntiWar_Movement-[BD6_dV59QH0].mp4
+2026-12-07_21:15: clean_title: Title out:Judging Freedom - Kyle Anzalone - Where IS Antiwar Movement 
+2026-12-07_21:15: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Judging Freedom - Kyle Anzalone - Where IS Antiwar Movement.mp4
+2026-12-07_21:15: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_7866.log was cleared for:judgingfreedom from:action_do
