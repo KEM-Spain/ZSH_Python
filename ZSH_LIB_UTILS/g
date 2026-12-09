@@ -37,10 +37,26 @@ typeset -a _GREP_OPTS=()
 # Vars
 _TRUNC_CNT=0
 
+clean_text () {
+	local TEXT="${1}"
+
+	TEXT=$(tr -s '[:space:]' <<<${TEXT})
+	TEXT=$(sed 's/\x5c\x5c\x6e//g' <<<${TEXT})
+	TEXT=$(sed 's/\x2a//g' <<<${TEXT})
+	TEXT=$(tr -d '\012\015' <<<${TEXT})
+	TEXT=$(tr -d '\t' <<<${TEXT})
+	TEXT=$(tr -d '\n' <<<${TEXT})
+	TEXT=$(str_trim <<<${TEXT})
+
+	echo -n "${TEXT}"
+}
+
 read -r -d '' DESC<<EOF
 Find files containing <SEARCHTERM> 
 \tin or below the current directory
 \tunless an alternate <PATH> is given
+\tNote: certain options are only valid
+\twhen combined with other options
 EOF
 
 #--Begin GetOpts--
@@ -88,12 +104,11 @@ usage () {
 	echo -e "${WHITE_FG}-H${RESET} help"
 	echo -e "${WHITE_FG}-D${RESET} debug"
 	echo -e "${WHITE_FG}-B${RESET} allow scanning of .bak files (default: skip)"
-	echo -e "${WHITE_FG}-A${RESET} no ansi color"
 	echo -e "${WHITE_FG}-I${RESET} case sensitive"
-	echo -e "${WHITE_FG}-L${RESET} list files on one line"
+	echo -e "${WHITE_FG}-L${RESET} list files on one line (only used with option -l)"
 	echo -e "${WHITE_FG}-O $(opt_type O)${RESET} redirect output to $(opt_type O)"
 	echo -e "${WHITE_FG}-P $(opt_type P)${RESET} alternate path (default: PWD)"
-	echo -e "${WHITE_FG}-h${RESET} suppress file name in output (only for use with option O)"
+	echo -e "${WHITE_FG}-h${RESET} suppress file name in output (only used with option -O)"
 	echo -e "${WHITE_FG}-l${RESET} list files"
 	echo -e "${WHITE_FG}-m $(opt_type m)${RESET} max matches to process (default: all)"
 	echo -e "${WHITE_FG}-n${RESET} line numbers"
@@ -107,11 +122,10 @@ usage () {
 	exit_leave $(err_msg_exit ${PENDING_MSGS})
 }
 
-OPTSTR=":HDABILFO:P:lLhm:nort:vw"
+OPTSTR=":HDBILFO:P:lLhm:nort:vw"
 
 _GREP_OPTS=(-P -I -d skip)
 
-FILELIST=false
 FILE_OUT=''
 FTYPE=''
 ONE_LINE=false
@@ -119,11 +133,11 @@ PATH_ARG=${PWD}
 
 GR_OPT_BAK=false
 GR_OPT_CASE='--ignore-case'
-GR_OPT_COLOR='--color=always'
-GR_OPT_FN='--with-filename'
+GR_OPT_COLOR='--color=never'
+GR_OPT_FNAME='--with-filename'
 GR_OPT_INVERT=''
-GR_OPT_LINE=''
-GR_OPT_LIST=''
+GR_OPT_LNUM=''
+GR_OPT_FMATCH=''
 GR_OPT_LITERAL=''
 GR_OPT_MAX_MATCH=''
 GR_OPT_ONLY=''
@@ -135,17 +149,16 @@ while getopts ${OPTSTR} OPTION;do
 	case ${OPTION} in
 		H) usage;;
 		D) dbg_set_level;;
-		A) GR_OPT_COLOR='--color=never';;
 		B) GR_OPT_BAK=true;;
 		F) GR_OPT_LITERAL=-F;;
 		I) GR_OPT_CASE='--no-ignore-case';;
-		L) GR_OPT_LIST='-l';FILELIST=true;ONE_LINE=true;;
+		L) ONE_LINE=true;;
 		O) FILE_OUT=${OPTARG};;
 		P) PATH_ARG=${OPTARG};;
-		h) GR_OPT_FN='--no-filename';;
-		l) GR_OPT_LIST=-l;FILELIST=true;;
+		h) GR_OPT_FNAME='--no-filename';;
+		l) GR_OPT_FMATCH=-l;;
 		m) GR_OPT_MAX_MATCH="-m${OPTARG}";;
-		n) GR_OPT_LINE='-n';;
+		n) GR_OPT_LNUM='-n';;
 		o) GR_OPT_ONLY='-o';;
 		r) GR_OPT_RECURSE='-r';;
 		t) FTYPE=${OPTARG};;
@@ -166,15 +179,17 @@ SEARCHTERM="${@}"
 # Arg validation
 [[ -z ${SEARCHTERM} ]] && usage "Missing argument:<SEARCHTERM>"
 [[ ! -t 0 ]] && exit_leave $(err_msg_exit W "No support for piped input")
-[[ ${GR_OPT_FN} == '--no-filename' && -z ${FILE_OUT} ]] && exit_leave "${_SCRIPT_TAG} Option:-h is only valid in combination with option:-O"
+[[ ${GR_OPT_FNAME} == '--no-filename' && -z ${FILE_OUT} ]] && exit_leave $(err_msg_exit "Option:-h is only valid in combination with option:-O")
+[[ -z ${GR_OPT_FMATCH} && ${ONE_LINE} == 'true' ]] && exit_leave $(err_msg_exit "Option:-L is only valid in combination with option:-l")
+[[ -n ${GR_OPT_FMATCH} && -n ${GR_OPT_LNUM} ]] && exit_leave $(err_msg_exit "Option:-n is invalid in combination with option:-l")
 
 # Set grep options
 _GREP_OPTS+=${GR_OPT_CASE}
 _GREP_OPTS+=${GR_OPT_COLOR}
-_GREP_OPTS+=${GR_OPT_FN}
+_GREP_OPTS+=${GR_OPT_FNAME}
 _GREP_OPTS+=${GR_OPT_INVERT}
-_GREP_OPTS+=${GR_OPT_LINE}
-_GREP_OPTS+=${GR_OPT_LIST}
+_GREP_OPTS+=${GR_OPT_LNUM}
+_GREP_OPTS+=${GR_OPT_FMATCH}
 _GREP_OPTS+=${GR_OPT_LITERAL}
 _GREP_OPTS+=${GR_OPT_MAX_MATCH}
 _GREP_OPTS+=${GR_OPT_ONLY}
@@ -197,151 +212,146 @@ CMD_MSG="grep ${_GREP_OPTS} \"${SEARCHTERM}\""
 
 # Execute CMD
 _RAWLIST=("${(f)$(eval ${CMD})}")
-if [[ ${_DEBUG} -ge ${_LOW_DBG} ]];then
-	dbg "${0}:${LINENO} _RAWLIST:\n$(for L in ${_RAWLIST};do echo ${L};done)"
-	dbg "${0}:${LINENO} _RAWLIST:${#_RAWLIST}"
-fi
 
-# Output to file if specified
-if [[ -n ${FILE_OUT} ]];then
-	[[ -e ${FILE_OUT} ]] && /bin/rm -f ${FILE_OUT}
-	if arr_is_populated "${_RAWLIST}";then
-		msg_box "Saving output to file:${FILE_OUT}"
-		for L in ${_RAWLIST};do
-			FN=${${(s/:/)L}[1]}
-			LN=${${(s/:/)L}[2,-1]}
-			[[ ${#LN} -gt ${_COL_MAX} ]] && { LN=${LN[1,${_COL_MAX}]} && (( _TRUNC_CNT++ )) }
-			echo "${FN}: ${LN}" >>${FILE_OUT}
-		done
-		[[ ${_TRUNC_CNT} -ne 0 ]] && msg_box -p -PK "${_TRUNC_CNT} lines were truncated due to line length"
-		exit_leave "Output saved in:${FILE_OUT}"
-	else
-		exit_leave $(err_msg_exit W "No results for $(opt_type s):${SEARCHTERM}")
-	fi
-fi
-
-# Marshall terminal output
-LONGEST_FN=0
-LONGEST_LN=0
-NDX=0
-for L in ${(uo)_RAWLIST};do
-	((NDX++))
-	if [[ ${FILELIST} == 'false' ]];then
-		clear
-		tput cup 0 0; tput el; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${#_RAWLIST} $(( NDX * 100. / ${#_RAWLIST} ))
-	fi
-
-	FN=${${(s/:/)$(str_no_ansi ${L})}[1]}
-
-	[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue
-
-	FTYPE=$(file -L ${FN})
-	[[ ${_DEBUG} -gt 0 && (! ${FTYPE} =~ 'text') ]] && dbg "${0}:${LINENO} File:${FN} rejected - not text:${FTYPE}" 
-	[[ ! ${FTYPE} =~ 'text' ]] && continue
-
-	LN=$(str_no_ansi ${${(s/:/)L}[2,-1]})
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Cleaned ansi LN:${LN}, Len:${#LN}"
-
-	LN=${LN[1,${_COL_MAX}]} # Limit line length
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Limited length LN:${LN}, Len:${#LN}"
-
-	LN=$(tr -d '\012\015' <<<${LN})
-	LN=$(tr -s '[:space:]' <<<${LN})
-	LN=$(sed 's/[\t\n]/ /' <<<${LN})
-	LN=$(sed 's/\x2a//g' <<<${LN})
-	LN=$(str_trim <<<${LN})
-
-	if [[ ${GR_OPT_COLOR} =~ 'always' ]];then
-		LN=$(perl -pe 's/^\x1b\x5b\x6d\x1b\x5b\x4b\x20/\x1b\x5b\x6d\x1b\x5b\x4b/' <<<${LN}) # Kill the space after 1st seq for even margin
-	fi
-
-	if [[ ${FN:h} != ${PWD} ]];then
-		FNP=$(pathabv -l15 <<<${FN})
-	else
-		FNP=${FN:t}
-	fi
-
-	[[ ${#FNP} -gt ${LONGEST_FN} ]] && LONGEST_FN=${#FNP}
-	[[ ${#LN} -gt ${LONGEST_LN} ]] && LONGEST_LN=${#LN}
-
-	_LOCAL_LIST+="${FNP}|${LN}"
-done
-echo "\n" >&2
-
-((LONGEST_FN++))
-[[ ${LONGEST_FN} -lt 5 ]] && LONGEST_FN=4
-
-if ! arr_is_populated "${_LOCAL_LIST}";then
+if ! arr_is_populated "${_RAWLIST}";then
 	do_rmcup
 	echo "${WHITE_FG}Grep command${RESET}:${CMD_MSG}" | tr -s '[:space:]'
 	[[ -n ${FTYPE} ]] && FTYPE_MSG=" (of type:${WHITE_FG}${FTYPE}${RESET}) " || FTYPE_MSG=' '
 	exit_leave $(err_msg_exit W "No files${FTYPE_MSG}found containing:${SEARCHTERM}")
 fi
 
-if [[ ${FILELIST} == 'true' ]];then
-	UNIQ=("${(f)$(
-		for L in ${(uo)_LOCAL_LIST};do # Unique/sorted
-			FN=${${(s/|/)L}[1]}
-			echo ${FN}
+if [[ ${_DEBUG} -ge ${_HIGH_DBG} ]];then
+	dbg "${0}:${LINENO} _RAWLIST:\n$(for L in ${_RAWLIST};do echo ${L};done)"
+	dbg "${0}:${LINENO} _RAWLIST:${#_RAWLIST}"
+fi
+
+if [[ -n ${GR_OPT_FMATCH} ]];then # List matched files
+	echo "${WHITE_FG}Files that contain${RESET}:\"${SEARCHTERM}\""
+	for L in ${_RAWLIST};do
+		FN=$(str_no_ansi ${L})
+		[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue
+		[[ ${ONE_LINE} == 'true' ]] && echo -n "${FN} " || echo ${FN}
+	done | sort -u | mypager wait
+elif [[ -n ${FILE_OUT} ]];then # Output to file
+	[[ -e ${FILE_OUT} ]] && /bin/rm -f ${FILE_OUT}
+	if arr_is_populated "${_RAWLIST}";then
+		msg_box -x5 -y20 -c "Saving output to file:<w>${FILE_OUT}<N>"
+		for L in ${_RAWLIST};do
+			FN=${${(s/:/)L}[1]}
+			LN=${${(s/:/)L}[2,-1]}
+			[[ ${#LN} -gt ${_COL_MAX} ]] && { LN=${LN[1,${_COL_MAX}]} && (( _TRUNC_CNT++ )) }
+			echo "${FN}: ${LN}" >>${FILE_OUT}
 		done
-	)}")
-	if [[ -t 1 ]];then # STDOUT
-		{
-		MSG="File(s) containing searchterm:${WHITE_FG}${SEARCHTERM}${RESET}"
-		echo ${MSG}
-		LEN=$(str_no_ansi ${MSG})
-		echo "${MAGENTA_FG}$(str_unicode_line ${#LEN})${RESET}"
-		for L in ${UNIQ};do
-			[[ -h ${L} ]] && continue # no links
-			[[ ${ONE_LINE} == 'true' ]] && echo -n "${L} " || echo ${L}
-		done 
-		} | mypager wait
+		[[ ${_TRUNC_CNT} -ne 0 ]] && msg_box -x10 -y20 -p -PK "${_TRUNC_CNT} lines were truncated due to line length"
+		exit_leave "Output saved in:${FILE_OUT}"
 	else
-		for L in ${UNIQ};do
-			[[ -h ${L} ]] && continue # no links
-			[[ ${ONE_LINE} == 'true' ]] && echo -n "${L} " || echo ${L}
-		done 
+		exit_leave $(err_msg_exit W "No results for $(opt_type s):${SEARCHTERM}")
 	fi
-else
+else # Marshall terminal output
+	LONGEST_FN=0
+	LONGEST_LN=0
+	NDX=0
+	typeset -R3 LNUM
+	for L in ${(uo)_RAWLIST};do
+		((NDX++))
+		clear
+		tput cup 0 0; tput el; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${#_RAWLIST} $(( NDX * 100. / ${#_RAWLIST} ))
+
+		LINE=$(str_no_ansi ${L})
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Cleaned ansi:${LINE}, Length:${#LINE}"
+
+		FN=${${(s/:/)LINE}[1]}
+		LINE=$(clean_text "${LINE}")
+		GTEXT=${${(s/:/)LINE}[2,-1]}
+
+		[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue # Eliminate .bak files if blocked
+
+		FTYPE=$(file -L ${FN})
+		[[ ${_DEBUG} -gt 0 && (! ${FTYPE} =~ 'text') ]] && dbg "${0}:${LINENO} File:${FN} rejected - not text:${FTYPE}" 
+		[[ ! ${FTYPE} =~ 'text' ]] && continue # Eliminate non text
+
+		if [[ -n ${GR_OPT_LNUM} ]];then
+			LNUM=${${(s/ /)GTEXT}[1]}
+			GTEXT=${${(s/ /)GTEXT}[2,-1]}
+		fi
+		I=$(str_index "${GTEXT}" "${SEARCHTERM}") && (( I++ ))
+
+		if [[ ${I} -ge 1 ]];then # Back up to nearest word boundary
+			POS=${I}
+			while [[ ${POS} -gt 1 ]];do
+				(( PREV_IDX = POS - 1 ))
+				PREV_CH=${GTEXT[${PREV_IDX}]}
+				if [[ ${PREV_CH} == [[:alnum:]_] ]];then
+					(( POS-- ))
+				else
+					break
+				fi
+			done
+			GTEXT="${GTEXT[${POS},-1]}"
+		fi
+
+		GTEXT=${GTEXT[1,${_COL_MAX}]} # Limit line length
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Limited length GTEXT:${GTEXT}, Len:${#GTEXT}"
+
+		if [[ ${GR_OPT_COLOR} =~ 'always' ]];then
+			GTEXT=$(perl -pe 's/^\x1b\x5b\x6d\x1b\x5b\x4b\x20/\x1b\x5b\x6d\x1b\x5b\x4b/' <<<${GTEXT}) # Kill the space after 1st seq for even margin
+		fi
+
+		[[ ${FN:h} != ${PWD} ]] && FNP=$(pathabv -l15 <<<${FN}) || FNP=${FN:t}
+
+		[[ ${#FNP} -gt ${LONGEST_FN} ]] && LONGEST_FN=${#FNP}
+		[[ ${#GTEXT} -gt ${LONGEST_GTEXT} ]] && LONGEST_GTEXT=${#GTEXT}
+
+		[[ -n ${GR_OPT_LNUM} ]] && _LOCAL_LIST+="${FNP}|${LNUM}|${GTEXT}" || _LOCAL_LIST+="${FNP}|${GTEXT}"
+	done
+	echo "\n" >&2
+
+	((LONGEST_FN++))
+	[[ ${LONGEST_FN} -lt 5 ]] && LONGEST_FN=4
+
 	{
 	tput cup 1 0; echo "${WHITE_FG}CMD${RESET}:${CMD_MSG}" | tr -s '[:space:]'
 	[[ -n ${GR_OPT_RECURSE} ]] && RECURSE_MSG=" (recursive)" || RECURSE_MSG=''
+
 	[[ ${GR_OPT_CASE} =~ '--ignore-' ]] && CASE_MSG="${E_RESET}(${E_ITALIC}${E_CYAN_FG}case insensitive${E_RESET})" || CASE_MSG="${E_RESET}(${E_ITALIC}${E_BOLD}${E_CYAN_FG}case sensitive${E_RESET})"
 	echo "Path:${WHITE_FG}${PATH_ARG}${RECURSE_MSG}${RESET}, Files:${WHITE_FG}${FTYPE_MSG}${RESET}, Search:${WHITE_FG}${SEARCHTERM}${CYAN_FG}${CASE_MSG}${RESET}, Result:${WHITE_FG}${#_RAWLIST}${RESET} lines\n\n"
-	if [[ -n ${LINENUM_OPT} ]];then
-		[[ ${LONGEST_LN} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_LN=$(( (_COL_MAX - LONGEST_FN) - 7 ))
-		REM=$(( (_COL_MAX - LONGEST_FN) - 8)) printf "${WHITE_FG}%-*s %5s %-*s${RESET}\n" ${LONGEST_FN} "File" "Line" ${LONGEST_LN} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
-		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- )))  ${MAGENTA_FG}$(str_unicode_line 4)${RESET} ${MAGENTA_FG}$(str_unicode_line $(( LONGEST_LN - 4 )))${RESET}"
+
+	if [[ -n ${GR_OPT_LNUM} ]];then
+		[[ ${LONGEST_GTEXT} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_GTEXT=$(( (_COL_MAX - LONGEST_FN) - 7 ))
+
+		REM=$(( (_COL_MAX - LONGEST_FN) - 8)) printf "${WHITE_FG}%-*s %5s %-*s${RESET}\n" ${LONGEST_FN} "File" "Line" ${LONGEST_GTEXT} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
+
+		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- )))  ${MAGENTA_FG}$(str_unicode_line 4)${RESET} ${MAGENTA_FG}$(str_unicode_line ${LONGEST_GTEXT} )${RESET}"
 		echo
 	else
-		[[ ${LONGEST_LN} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_LN=$(( (_COL_MAX - LONGEST_FN) - 4 ))
-		REM=$(( (_COL_MAX - LONGEST_FN) - 4))
-		printf "${WHITE_FG}%-*s %-*s${RESET}\n" ${LONGEST_FN} "File" ${LONGEST_LN} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
-		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- ))) ${MAGENTA_FG}$(str_unicode_line $(( LONGEST_LN-- )))${RESET}"
+		[[ ${LONGEST_GTEXT} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_GTEXT=$(( (_COL_MAX - LONGEST_FN) - 4 ))
+
+		printf "${WHITE_FG}%-*s %-*s${RESET}\n" ${LONGEST_FN} "File" ${LONGEST_GTEXT} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
+		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- ))) ${MAGENTA_FG}$(str_unicode_line $(( LONGEST_GTEXT-- )))${RESET}"
 		echo
 	fi
 
 	NDX=0
-	for L in ${(on)_LOCAL_LIST};do
+	for L in ${(On)_LOCAL_LIST};do
 		((NDX++))
 		[[ $(( NDX % 2 )) -ne 0 ]] && BAR=${BLACK_BG} || BAR=''
+
 		FN=${${(s/|/)L}[1]}
-		LN=${${(s/|/)L}[2,-1]}
-		if [[ -n ${LINENUM_OPT} ]];then
-			LNUM=${${(s/:/)LN}[1]}
-			LN=${${(s/:/)LN}[2,-1]}
-			LN=$(tr -d '\012\015' <<<${LN})
-			LN=$(tr -s '[:space:]' <<<${LN})
-			LN=$(sed 's/[\t\n]/ /' <<<${LN})
-			LN=$(sed 's/\x2a//g' <<<${LN})
-			LN=$(str_trim <<<${LN})
-			printf "${BAR}${WHITE_FG}%-*s ${CYAN_FG}%5s ${RESET}${BAR}%-*.${REM}s${RESET}\n" ${LONGEST_FN} ${FN} ${LNUM} ${LONGEST_LN} ${LN}
+		if [[ -n ${GR_OPT_LNUM} ]];then
+			LNUM=${${(@s/|/)L}[2]}
+			GTEXT=${${(@s/|/)L}[3,-1]}
 		else
-			printf "${BAR}${WHITE_FG}%-*s ${RESET}${BAR}%-*.${REM}s${RESET}\n" ${LONGEST_FN} ${FN} ${LONGEST_LN} ${LN}
+			GTEXT=${${(s/|/)L}[2,-1]}
 		fi
+
+		if [[ -n ${GR_OPT_LNUM} ]];then
+			printf "${BAR}${WHITE_FG}%-*s ${CYAN_FG}%5s${RESET}${BAR} %-*s${RESET}\n" ${LONGEST_FN} ${FN} ${LNUM} ${LONGEST_GTEXT} ${GTEXT}
+		else
+			printf "${BAR}${WHITE_FG}%-*s ${RESET}${BAR}%-*s${RESET}\n" ${LONGEST_FN} ${FN} ${LONGEST_GTEXT} ${GTEXT}
+		fi
+
 		echo -n ${RESET}
 	done
 	} | mypager wait
 fi
-
 exit_leave

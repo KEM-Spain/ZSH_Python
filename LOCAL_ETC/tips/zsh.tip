@@ -2155,7 +2155,7 @@ typeset args:
 
 ${E_WHITE_FG}-A${E_RESET}  The names refer to associative array parameters; see 'Array Parameters' in zsh- param(1).
 
-${E_WHITE_FG}-L${E_RESET}  Left justify and remove leading blanks from value. If n is nonzero, it defines the width of the field.  If n is zero, the width is 
+${E_WHITE_FG}-L${E_RESET}n  Left justify and remove leading blanks from value. If n is nonzero, it defines the width of the field.  If n is zero, the width is 
     determined by the width of the value of the first assignment. In the case of numeric parameters, the length of the complete value 
     assigned to the parameter is used to determine the width, not the value that would be output.
 
@@ -2166,7 +2166,7 @@ ${E_WHITE_FG}-L${E_RESET}  Left justify and remove leading blanks from value. If
     When the parameter is expanded, it is filled on the right with blanks or truncated if necessary to fit the field. Note truncation can 
     lead to unexpected results with numeric parameters. Leading zeros are removed if the -Z flag is also set.
 
-${E_WHITE_FG}-R${E_RESET}  Similar to -L, except that right justification is used; when the parameter is expanded, the field is left filled with blanks or truncated 
+${E_WHITE_FG}-R${E_RESET}n  Similar to -L, except that right justification is used; when the parameter is expanded, the field is left filled with blanks or truncated 
     from the end. May not be combined with the -Z flag.
 
 ${E_WHITE_FG}-U${E_RESET}  For arrays (but not for associative arrays), keep only the first occurrence of each duplicated value. This may also be set for 

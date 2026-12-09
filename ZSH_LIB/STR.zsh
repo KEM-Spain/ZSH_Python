@@ -108,18 +108,12 @@ str_from_hex () {
 }
 
 str_index () {
-	local VAR=${1}
-	local VALUE=${2}
+	local HAYSTACK=${1}
+	local NEEDLE=${2}
 
 	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
 
-	if [[ ${${(P)VAR}[(i)${VALUE}]} -le ${#${(P)VAR}} ]];then
-		echo ${${(P)VAR}[(i)${VALUE}]}
-		return 0
-	else
-		echo 'None'
-		return 1
-	fi
+	perl -E 'say index($ARGV[0], $ARGV[1])' "${HAYSTACK}" "${NEEDLE}"
 }
 
 str_pad_digit () {
@@ -243,11 +237,17 @@ str_rep_char () {
 }
 
 str_no_ansi () {
-	local STR=${1}
+    local LINE_IN="${1}"
+    local CSI_RE=$'\x1b\\[[0-9;?]*[ -/]*[@-~]'
+    local LINE_OUT=""
 
-	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${_SCRIPT:t}->${0}: $(dbg_arglist ${@})"
+    LINE_OUT="${LINE_IN}"
 
-	echo ${STR} | perl -pe 's/\x1B\[+[\d;]*[mK]//g'
+    while [[ "${LINE_OUT}" =~ "${CSI_RE}" ]]; do
+        LINE_OUT="${LINE_OUT//"${MATCH}"/}"
+    done
+
+    print -r -- "${LINE_OUT}"
 }
 
 str_to_ascii() {
