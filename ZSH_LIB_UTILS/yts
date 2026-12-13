@@ -582,6 +582,8 @@ fav_manage () {
 	local I=0
 	local K=''
 
+	# TODO: check why some selected options are not highlighted during edit; should provide ability to add
+	# TODO: strict/filter or any option not currently selected
 	if [[ ${MODE} == 'edit' ]];then
 		msg_box -p -PC -H1 "<c>Editing favorite<N>|DKEY:<w>${_QUERY_OPTS[DKEY]}<N>|ENGINE:<w>${_QUERY_OPTS[ENGINE]}<N>"
 		[[ ${_MSG_KEY:l} != 'y' ]] && return 1
@@ -1687,7 +1689,7 @@ query_youtube () {
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
-			msg_box -x 16 "Filtering..."
+			msg_box -x 16 "<r>Filtering<N>..."
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
 			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
@@ -1706,7 +1708,7 @@ query_youtube () {
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
 			if is_non_english ${TITLE:l};then
 				[[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
-				msg_box -x24 -y$(center -H -w18) "<w>Translating...<N>"
+				msg_box -x24 -y$(center -H -w18) "<c>Translating<N>..."
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
 			fi

@@ -178,8 +178,12 @@ ___EOF
 	#--End GetOpts--
 
 	# Execution
-	# TODO: add "ffmpeg -i input.mkv -c:v copy -af "pan=stereo|FL=0.5*FC+0.7*FL+0.3*BL|FR=0.5*FC+0.7*FR+0.3*BR" -c:a aac -b:a 256k
-	# fixed_stereo.mkv" to fix surround sound vids to stereo
+	# TODO: Add additional video job
+	# TODO: Convert surround sound to stereo
+	# TODO:    "ffmpeg -i input.mkv -c:v copy -af "pan=stereo|FL=0.5*FC+0.7*FL+0.3*BL|FR=0.5*FC+0.7*FR+0.3*BR" -c:a aac -b:a 256k
+	# TODO: Extract audio from mp4
+	# TODO:    ffmpeg -i ${VID} -q:a 0 -map a ${VID}.wav
+	
 	[[ ${_DEBUG} -eq 0 ]] && do_smcup
 
 	if [[ ${#} -eq 0 ]];then

@@ -27,26 +27,23 @@ _DEPS+=()
 source ${_LIB_DIR}/LIB_DEPS.zsh
 
 # Constants
-_COL_MAX=160
+_MAX_GTEXT=120
 
 # Declarations
 typeset -a _LOCAL_LIST=()
 typeset -a _RAWLIST=()
 typeset -a _GREP_OPTS=()
 
-# Vars
-_TRUNC_CNT=0
-
 clean_text () {
 	local TEXT="${1}"
 
-	TEXT=$(tr -s '[:space:]' <<<${TEXT})
-	TEXT=$(sed 's/\x5c\x5c\x6e//g' <<<${TEXT})
-	TEXT=$(sed 's/\x2a//g' <<<${TEXT})
-	TEXT=$(tr -d '\012\015' <<<${TEXT})
-	TEXT=$(tr -d '\t' <<<${TEXT})
-	TEXT=$(tr -d '\n' <<<${TEXT})
-	TEXT=$(str_trim <<<${TEXT})
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: TEXT IN:${TEXT}"
+
+	TEXT=$(tr -s '[[:space:]]' <<<${TEXT})
+	TEXT=$(sed -e 's/\x5c\x5c\x6e//g' -e 's/\x2a//g' <<<${TEXT})
+	TEXT=$(tr -d '\t\n\r' <<<${TEXT})
+
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: TEXT OUT:${TEXT}"
 
 	echo -n "${TEXT}"
 }
@@ -55,8 +52,8 @@ read -r -d '' DESC<<EOF
 Find files containing <SEARCHTERM> 
 \tin or below the current directory
 \tunless an alternate <PATH> is given
-\tNote: certain options are only valid
-\twhen combined with other options
+\tNote: 1) Certain options are only valid when combined with other options
+\t      2) Unless output is to <FILE>, results shown are limited to display width
 EOF
 
 #--Begin GetOpts--
@@ -206,6 +203,13 @@ else
 	FLIST="${PATH_ARG}/(*|.*)(.)"
 fi
 
+if [[ -n ${FTYPE} ]];then
+	{
+	eval "find ${FLIST}"
+	} >/dev/null 2>&1
+	[[ ${?} -ne 0 ]] && msg_box -p -PK "No files of type:<w>${FTYPE}<N>" && exit_leave
+fi
+
 # Build CMD
 CMD="grep --color=never ${_GREP_OPTS} '"${SEARCHTERM}"' ${FLIST}"
 CMD_MSG="grep ${_GREP_OPTS} \"${SEARCHTERM}\""
@@ -232,22 +236,7 @@ if [[ -n ${GR_OPT_FMATCH} ]];then # List matched files
 		[[ ${GR_OPT_BAK} == 'false' && ${FN:e} == 'bak' ]] && continue
 		[[ ${ONE_LINE} == 'true' ]] && echo -n "${FN} " || echo ${FN}
 	done | sort -u | mypager wait
-elif [[ -n ${FILE_OUT} ]];then # Output to file
-	[[ -e ${FILE_OUT} ]] && /bin/rm -f ${FILE_OUT}
-	if arr_is_populated "${_RAWLIST}";then
-		msg_box -x5 -y20 -c "Saving output to file:<w>${FILE_OUT}<N>"
-		for L in ${_RAWLIST};do
-			FN=${${(s/:/)L}[1]}
-			LN=${${(s/:/)L}[2,-1]}
-			[[ ${#LN} -gt ${_COL_MAX} ]] && { LN=${LN[1,${_COL_MAX}]} && (( _TRUNC_CNT++ )) }
-			echo "${FN}: ${LN}" >>${FILE_OUT}
-		done
-		[[ ${_TRUNC_CNT} -ne 0 ]] && msg_box -x10 -y20 -p -PK "${_TRUNC_CNT} lines were truncated due to line length"
-		exit_leave "Output saved in:${FILE_OUT}"
-	else
-		exit_leave $(err_msg_exit W "No results for $(opt_type s):${SEARCHTERM}")
-	fi
-else # Marshall terminal output
+elif [[ -z ${FILE_OUT} ]];then # Marshall terminal output
 	LONGEST_FN=0
 	LONGEST_LN=0
 	NDX=0
@@ -290,7 +279,7 @@ else # Marshall terminal output
 			GTEXT="${GTEXT[${POS},-1]}"
 		fi
 
-		GTEXT=${GTEXT[1,${_COL_MAX}]} # Limit line length
+		GTEXT=${GTEXT[1,${_MAX_GTEXT}]} # Limit line length
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Limited length GTEXT:${GTEXT}, Len:${#GTEXT}"
 
 		if [[ ${GR_OPT_COLOR} =~ 'always' ]];then
@@ -317,22 +306,18 @@ else # Marshall terminal output
 	echo "Path:${WHITE_FG}${PATH_ARG}${RECURSE_MSG}${RESET}, Files:${WHITE_FG}${FTYPE_MSG}${RESET}, Search:${WHITE_FG}${SEARCHTERM}${CYAN_FG}${CASE_MSG}${RESET}, Result:${WHITE_FG}${#_RAWLIST}${RESET} lines\n\n"
 
 	if [[ -n ${GR_OPT_LNUM} ]];then
-		[[ ${LONGEST_GTEXT} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_GTEXT=$(( (_COL_MAX - LONGEST_FN) - 7 ))
-
-		REM=$(( (_COL_MAX - LONGEST_FN) - 8)) printf "${WHITE_FG}%-*s %5s %-*s${RESET}\n" ${LONGEST_FN} "File" "Line" ${LONGEST_GTEXT} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
+		REM=$(( (_MAX_GTEXT - LONGEST_FN) - 8)) printf "${WHITE_FG}%-*s %5s %-*s${RESET}\n" ${LONGEST_FN} "File" "Line" ${LONGEST_GTEXT} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
 
 		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- )))  ${MAGENTA_FG}$(str_unicode_line 4)${RESET} ${MAGENTA_FG}$(str_unicode_line ${LONGEST_GTEXT} )${RESET}"
 		echo
 	else
-		[[ ${LONGEST_GTEXT} -gt $(( _COL_MAX - LONGEST_FN )) ]] && LONGEST_GTEXT=$(( (_COL_MAX - LONGEST_FN) - 4 ))
-
 		printf "${WHITE_FG}%-*s %-*s${RESET}\n" ${LONGEST_FN} "File" ${LONGEST_GTEXT} "Text Matching:${E_GREEN_FG}${(qqq)SEARCHTERM}${E_RESET} ${CASE_MSG}"
 		echo -n "${MAGENTA_FG}$(str_unicode_line $(( LONGEST_FN-- ))) ${MAGENTA_FG}$(str_unicode_line $(( LONGEST_GTEXT-- )))${RESET}"
 		echo
 	fi
 
 	NDX=0
-	for L in ${(On)_LOCAL_LIST};do
+	for L in ${(on)_LOCAL_LIST};do
 		((NDX++))
 		[[ $(( NDX % 2 )) -ne 0 ]] && BAR=${BLACK_BG} || BAR=''
 
@@ -353,5 +338,14 @@ else # Marshall terminal output
 		echo -n ${RESET}
 	done
 	} | mypager wait
+elif [[ -n ${FILE_OUT} ]];then # Output to file
+	[[ -e ${FILE_OUT} ]] && /bin/rm -f ${FILE_OUT}
+	msg_box -t2 -x5 -y20 -c "Saving output to file:<w>${FILE_OUT}<N>"
+	for L in ${_RAWLIST};do
+		FN=${${(s/:/)L}[1]}
+		LN=${${(s/:/)L}[2,-1]}
+		echo "${FN}: ${LN}" >>${FILE_OUT}
+	done
+	exit_leave "Output saved in:${FILE_OUT}"
 fi
 exit_leave

@@ -582,6 +582,13 @@ fav_manage () {
 	local I=0
 	local K=''
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
+	# TODO: check why some selected options are not highlighted during edit; should provide ability to add
+	# TODO: strict/filter or any option not currently selected
+	 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: MODE:${MODE}"
+
 	if [[ ${MODE} == 'edit' ]];then
 		msg_box -p -PC -H1 "<c>Editing favorite<N>|DKEY:<w>${_QUERY_OPTS[DKEY]}<N>|ENGINE:<w>${_QUERY_OPTS[ENGINE]}<N>"
 		[[ ${_MSG_KEY:l} != 'y' ]] && return 1
@@ -595,6 +602,7 @@ fav_manage () {
 	FIELD_ORDER=(${(f)"$(for K in ${(k)_FIELD_CONFIG};do
 	echo "${_FIELD_CONFIG[${K}]%%|*} ${K}"
 	done | sort -n | cut -d' ' -f2)"})
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FIELD_ORDER:${FIELD_ORDER}"
 
 	_FAV_KEYS=()
 	for (( I = 1; I <= ${#FIELD_ORDER}; I++ ));do
@@ -614,12 +622,15 @@ fav_manage () {
 				add) msg_box -t2 "<r>Add Cancelled<N>"; ADD_CANCELLED=true;;
 				edit) msg_box -t2 "<r>Edit Cancelled<N>"; EDIT_CANCELLED=true;;
 			esac
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Quit request - returning:${RC}"
 			break    # User pressed 'q' or aborted; stop processing
 		elif [[ ${RC} -eq 2 ]];then
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Field skip - returning:${RC}"
 			continue # Prerequisite gating check not met; skip field
 		fi
 
 		# RC=0 falls through naturally to record _FAV_VALUE whether it's new or retained!
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FIELD:${FIELD}"
 		case ${FIELD} in
 			qkey)
 				if [[ ${MODE} == 'add' ]];then
@@ -654,6 +665,8 @@ fav_manage () {
 	done
 
 	_FAV_ROW=($(fav_set_key "${_FAV_KEYS[1]:l:gs/ /_/}|${_FAV_KEYS[2]:gs/ /_/}"))
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _FAV_ROW:${_FAV_ROW}"
+
 	case ${MODE} in
 		add) [[ ${ADD_CANCELLED} == 'false' ]] && {fav_add "${_FAV_ROW}"; return 0} || return 1;;
 		edit) [[ ${EDIT_CANCELLED} == 'false' ]] && {fav_update "${_FAV_ROW}"; return 0} || return 1;;
@@ -682,16 +695,19 @@ fav_fields () {
 	local REQUIRED_VAL=''
 	local RC=0
 
-	# Fixed Gating Check: Reads directly from _QUERY_OPTS associative array
-	if [[ -n ${PRE_KEY} ]];then
-		CURRENT_VAL="${_QUERY_OPTS[${PRE_KEY}]}"
-		REQUIRED_VAL="${PRE_VAL}"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
+	if [[ -n ${PRE_KEY} ]];then # Gating Check: Read from _QUERY_OPTS
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: PRE_KEY:${PRE_KEY}"
+		CURRENT_VAL="${_QUERY_OPTS[${PRE_KEY}]}" && REQUIRED_VAL="${PRE_VAL}"
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
 		if [[ ${CURRENT_VAL} != ${REQUIRED_VAL} ]];then
-			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: Gating check failed for ${FIELD}. Required ${PRE_KEY}=${REQUIRED_VAL}, got '${CURRENT_VAL}'"
-			return 2 # Return 2 to signal a skip rather than a cancellation error
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning 2 (field skip) CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
+			return 2 # Return 2 signals a field skip
 		fi
 	fi
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Field type:${F_TYPE}"
 	case ${F_TYPE} in
 		text) _fav_text_prompt ${MODE} "${F_TITLE}" "${VALUE}" ${_INLINE_BOX[X]} ${_INLINE_BOX[Y]}
 					RC=${?}
@@ -700,6 +716,7 @@ fav_fields () {
 					RC=${?}
 					;;
 	esac
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning:${RC}"
 	return ${RC}
 }
 
@@ -714,7 +731,10 @@ _fav_menu_prompt () {
 	local K=''
 	local MATCH=''
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
 	# Numerically sort keys using (ok) to guarantee rendering order
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: TARGET_REF:${TARGET_REF}"
 	for K in ${(ok)TARGET_MAP};do
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
@@ -723,17 +743,22 @@ _fav_menu_prompt () {
 		[[ ${TARGET_REF} == "_YT_RANGE_LIST" ]] && MATCH=${_QUERY_OPTS[RANGE]}
 		[[ ${TARGET_REF} == "_RM_QUERY_LIST" ]] && MATCH=${_QUERY_OPTS[QUERY]}
 
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: COMPARE: MATCH:${MATCH}, TARGET_MAP:${TARGET_MAP[${K}]}"
 		if [[ ${MATCH} == ${TARGET_MAP[${K}]} ]];then
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: MATCH - Display highlighted value"
 			FORMATTED_ITEMS+=("${K}) <g>${TARGET_MAP[${K}]}<N>") # Highlight current value in list
 		else
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: NO MATCH - Display normal value"
 			FORMATTED_ITEMS+=("${K}) ${TARGET_MAP[${K}]}")
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FORMATTED_ITEMS:${FORMATTED_ITEMS}"
 
 	while true;do
 		_MSG_KEY=''
 		msg_box -c -H1 -p -PS -jl "${TITLE}|${(j:|:)FORMATTED_ITEMS}|or (Enter q to quit)"
 		if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: QUIT request - returning:${RC}"
 			return 1
 		fi
 
@@ -751,6 +776,7 @@ _fav_menu_prompt () {
 			fi
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _FAV_VALUE:${_FAV_VALUE} - returning:${RC}"
 	return 0
 }
 
@@ -759,8 +785,9 @@ fav_parse_opts () {
 	local -a PARTS=()
 	local LIST_TYPE=''
 	local ENGINE_TYPE=''
+	local K
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	PARTS=("${(@s:|:)FAV_ROW}")
 
@@ -796,6 +823,7 @@ fav_parse_opts () {
 			_QUERY_OPTS[QTYPE]=${PARTS[5]}
 		fi
 	fi
+	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo KEY:${K}, VAL:${_QUERY_OPTS[${K}]};done)"
 }
 
 fav_select () {
@@ -956,12 +984,15 @@ _fav_text_prompt () {
 	local Y_COORD="${5}"
 	local INPUT_VAL=""
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
 	while true;do
 		INPUT_VAL=$(inline_vi_edit "${TITLE}" "${CURRENT_VALUE}" ${X_COORD} ${Y_COORD}) # Collect user input
 		
 		# If user pressed Enter and kept/returned the exact current value (or empty) during edit mode:
 		if [[ ${MODE} == 'edit' && ( -z "${INPUT_VAL}" || "${INPUT_VAL}" == "${CURRENT_VALUE}" ) ]];then
 			_FAV_VALUE="${CURRENT_VALUE}"
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Retention: returning:${RC}"
 			return 0 # Treat retention as a standard success (0), matching menu prompt behavior!
 		fi
 
@@ -969,6 +1000,7 @@ _fav_text_prompt () {
 			msg_box -p -PK "${TITLE} must be populated|Enter a value or (q)uit"
 			msg_box_clear
 			if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Empty value - returning:${RC}"
 				return 1 # Code 1 = Cancelled
 			fi
 		else
@@ -976,6 +1008,7 @@ _fav_text_prompt () {
 			break
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning:${RC}"
 	return 0 # Code 0 = Success
 }
 
@@ -1687,7 +1720,7 @@ query_youtube () {
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
-			msg_box -x 16 "Filtering..."
+			msg_box -x 16 "<r>Filtering<N>..."
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
 			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
@@ -1705,8 +1738,8 @@ query_youtube () {
 		# Title translations
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
 			if is_non_english ${TITLE:l};then
-				[[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
-				msg_box -x24 -y$(center -H -w18) "<w>Translating...<N>"
+				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
+				msg_box -x24 -y$(center -H -w18) "<c>Translating<N>..."
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
 			fi

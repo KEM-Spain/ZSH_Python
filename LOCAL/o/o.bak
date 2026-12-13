@@ -49,7 +49,7 @@ typeset -a _RAWLIST=()
 # Constants
 _CFG_DIR=~/.local/share/${_SCRIPT}
 _APP_LOG=${_CFG_DIR}/${_SCRIPT}.log
-_ERR_LOG=${_CFG_DIR}/err.log
+_ERR_LOG=${_CFG_DIR}/${_SCRIPT}_err.log
 
 _APP_EXE[EBOOK]="/usr/bin/foliate"
 _APP_EXE[OKULAR]=/usr/bin/okular
@@ -124,7 +124,7 @@ action_do () {
 		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: Executing RUN_LIST:${RUN_LIST}"
 		/bin/rm -f ${_ERR_LOG}
 		if is_foreground_only ${K};then
-			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: App is foreground only"
+			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: App launch is foreground"
 			logit ${_APP_LOG} "${0}: Executing foreground job: APP:${K} ARGS:${RUN_LIST[${K}]}"
 			eval "${K} ${RUN_LIST[${K}]} 2>${_ERR_LOG}" # Foreground
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Foreground CMD:${K} ${RUN_LIST[${K}]} returned ${?}"
@@ -132,7 +132,7 @@ action_do () {
 			RC=$(wc -w <<<${MSG})
 			[[ ${RC} -ne 0 ]] && msg_box -p "<B><I>${0}: ${APP} returned an error<N>| |<r>$(<${_ERR_LOG})<N>| |<w>Press any key...<N>"
 		else
-			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: App is not foreground only"
+			[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: App launch is backgound"
 			logit ${_APP_LOG} "${0}: Executing background job: APP:${K} ARGS:${RUN_LIST[${K}]}"
 			eval "${K} ${RUN_LIST[${K}]} 2>${_ERR_LOG} &" # Background
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Background CMD:${K} ${RUN_LIST[${K}]} returned ${?}"
@@ -145,7 +145,7 @@ action_do () {
 	for M in ${_MARKED};do
 		[[ ${M} -eq 0 ]] && continue
 		_MARKED[${M}]=0
-		list_set_selected ${M} ${_STALE_ROW}
+		list_set_selected ${M} ${_USED_ROW}
 	done
 }
 
@@ -225,7 +225,7 @@ item_decorate () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}:" "$(dbg_arglist "${@}")"
 
 	case ${_LIST_SELECTED[${NDX}]} in
-		${_STALE_ROW}) echo -n "${E_STRIKE}${E_RED_FG}${FN}${E_RESET} ${E_ITALIC}viewed${E_RESET}";;
+		${_USED_ROW}) echo -n "${FN} ${E_ITALIC}${E_RED_FG}viewed${E_RESET}";;
 		${_UNSUPPORTED}) echo -n "${E_STRIKE}${E_RED_FG}${FN}${E_RESET} ${E_ITALIC}unsupported${E_RESET}";;
 		*)	tput el;echo -n ${FN};;
 	esac
@@ -331,10 +331,10 @@ single_file_launch () {
 	_FILE_NDX[${F}]=1
 	_FILE_WIN[${F}]=${APP_WIN}
 
-	echo "_LIST:${_LIST}"
-	echo "_FILE_APP:${_FILE_APP}"
-	echo "_FILE_NDX:${_FILE_NDX}"
-	echo "_FILE_WIN:${_FILE_WIN}"
+#	echo "_LIST:${_LIST}"
+#	echo "_FILE_APP:${_FILE_APP}"
+#	echo "_FILE_NDX:${_FILE_NDX}"
+#	echo "_FILE_WIN:${_FILE_WIN}"
 
 	logit ${_APP_LOG} "${0}: Launching single file:${FN}"
 
