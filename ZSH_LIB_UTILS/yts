@@ -53,8 +53,7 @@ typeset -A _MSG_DELAY=(SHORT .5 MED 2 LONG 4)
 typeset -A _OB=()
 typeset -A _PARTIALS=()
 typeset -A _QUERY_OPTS=()
-typeset -A _QUICK_DOWNLOAD=()
-typeset -A _RM_QT_OPTS=(l live u user c channel g general)
+typeset -A _RUMBLE_QTYPE_OPTS=(l live u user c channel g general)
 typeset -A _RUMBLE_ROWS=()
 typeset -A _SEEN=()
 typeset -A _SORT_TABLE=()
@@ -72,9 +71,8 @@ typeset -aU _LOCAL_LIST=()
 typeset -A _ENG_LIST=(1 youtube 2 rumble)
 typeset -A _MENU_LIST=(1 custom 2 youtube 3 rumble)
 typeset -A _RM_QUERY_LIST=(1 user 2 live 3 channel 4 general)
-typeset -A _YT_CANDIDATE_LIST=(1 filter 2 no-filter)
 typeset -A _YT_RANGE_LIST=(1 all 2 recent 3 min 4 hour 5 day 6 week 7 month 8 year)
-typeset -A _YT_STRICT_LIST=(1 strict 2 no-strict)
+typeset -A _YT_FILTER_LIST=(1 strict 2 filter 3 none)
 
 # Constants
 _ACTION=download
@@ -93,9 +91,8 @@ _FIELD_CONFIG[dkey]="2|text|Enter DISPLAY key|_QUERY_OPTS[DKEY]|1|"
 _FIELD_CONFIG[list]="3|menu|Select List|_QUERY_OPTS[LIST]|_MENU_LIST|"
 _FIELD_CONFIG[engine]="4|menu|Select Engine|_QUERY_OPTS[ENGINE]|_ENG_LIST|LIST|custom"
 _FIELD_CONFIG[range]="5|menu|Select Video Date Range|_QUERY_OPTS[RANGE]|_YT_RANGE_LIST|ENGINE|youtube"
-_FIELD_CONFIG[strict]="6|menu|Select Strict option|_QUERY_OPTS[STRICT]|_YT_STRICT_LIST|ENGINE|youtube"
+_FIELD_CONFIG[filter]="6|menu|Select Filter option|_QUERY_OPTS[FILTER]|_YT_FILTER_LIST|ENGINE|youtube"
 _FIELD_CONFIG[query]="7|menu|Select Query Type|_QUERY_OPTS[QTYPE]|_RM_QUERY_LIST|ENGINE|rumble"
-_FIELD_CONFIG[filter]="8|menu|Select Filter option|_QUERY_OPTS[STRICT]|_YT_CANDIDATE_LIST|ENGINE|youtube"
 
 INF_H=5
 INF_W=$((_CONT_WIDTH - 4 ))
@@ -122,6 +119,7 @@ _YT_URL_LOG=${_YT_DLP_CFG}/yt.url.log
 
 # Globals
 g_CMDLINE_ARGS=false
+g_FAVS_LOADED=false
 g_INDICATOR_FLIP=false
 g_LAST_CODE_UPD=?
 g_LAST_SPEED=0
@@ -182,7 +180,6 @@ action_do () {
 	{
 		for M in ${_MARKED};do
 			((DL_CNT++))
-			_QUICK_DOWNLOAD[${M}]=false
 			_CANCELLED[${DL_CNT}]=false
 			_DOWNLOADS[${DL_CNT}]=false
 			_FAILED[${DL_CNT}]=false
@@ -384,18 +381,6 @@ action_warn () {
 	fi
 }
 
-cont_clear_msg_area () {
-	local Y=${_CONT_COORDS[Y]}
-	local W=${_CONT_COORDS[W]}
-	local X=$(( _CONT_COORDS[X] + _CONT_COORDS[H] ))
-
-	if [[ ${_MSG_AREA_CLEARED} == 'false' ]];then
-		tcup ${X} ${Y};tput ech ${W} # Clear line below cont box
-		tcup $((++X)) ${Y};tput ech ${W} # Clear additional line 
-		_MSG_AREA_CLEARED=true
-	fi
-}
-
 cfg_init () {
 	local CFG_STATE=0
 	local -A CFG_MSGS=(1 "Missing configuration directory:${_YT_DLP_CFG}" 2 "Missing favorites file:${_YTS_FAVORITES}")
@@ -435,6 +420,18 @@ clean_title () {
 	echo ${TITLE}
 }
 
+cont_clear_msg_area () {
+	local Y=${_CONT_COORDS[Y]}
+	local W=${_CONT_COORDS[W]}
+	local X=$(( _CONT_COORDS[X] + _CONT_COORDS[H] ))
+
+	if [[ ${_MSG_AREA_CLEARED} == 'false' ]];then
+		tcup ${X} ${Y};tput ech ${W} # Clear line below cont box
+		tcup $((++X)) ${Y};tput ech ${W} # Clear additional line 
+		_MSG_AREA_CLEARED=true
+	fi
+}
+
 download_select () {
 	local SEARCHTERM=${1}
 	local SEARCHTYPE=''
@@ -448,7 +445,7 @@ download_select () {
 
 	_SORT_TABLE=(1 1 2 2 3 3) # Age, author, title
 	if [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]];then
-		SEARCHTYPE=${_QUERY_OPTS[STRICT]}
+		SEARCHTYPE=${_QUERY_OPTS[FILTER]}
 		SEARCHTYPE="${SEARCHTYPE}[${_QUERY_OPTS[RANGE]}]"
 	else
 		SEARCHTYPE=${_QUERY_OPTS[QTYPE]}
@@ -554,6 +551,10 @@ fav_load () {
 	local QVAL=''
 	local OPTS=''
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: g_FAVS_LOADED:${g_FAVS_LOADED}"
+
+	[[ ${g_FAVS_LOADED} == 'true' ]] && return 0
+
 	_FAV_LIST=()
 
 	[[ ! -f ${_YTS_FAVORITES} ]] && return 1
@@ -563,7 +564,10 @@ fav_load () {
 		DVAL=${${(s:|:)LINE}[2]}
 		OPTS=${${(s:|:)LINE}[3,-1]}
 		_FAV_LIST[${QVAL}]="${(C)DVAL:s/_/ /}|${OPTS}"
+		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: _FAV_LIST:${_FAV_LIST[${QVAL}]}"
 	done < ${_YTS_FAVORITES}
+
+	g_FAVS_LOADED=true
 
 	[[ -n ${_FAV_LIST} ]] && return 0 || return 1
 }
@@ -582,8 +586,10 @@ fav_manage () {
 	local I=0
 	local K=''
 
-	# TODO: check why some selected options are not highlighted during edit; should provide ability to add
-	# TODO: strict/filter or any option not currently selected
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: MODE:${MODE}"
+
 	if [[ ${MODE} == 'edit' ]];then
 		msg_box -p -PC -H1 "<c>Editing favorite<N>|DKEY:<w>${_QUERY_OPTS[DKEY]}<N>|ENGINE:<w>${_QUERY_OPTS[ENGINE]}<N>"
 		[[ ${_MSG_KEY:l} != 'y' ]] && return 1
@@ -597,6 +603,7 @@ fav_manage () {
 	FIELD_ORDER=(${(f)"$(for K in ${(k)_FIELD_CONFIG};do
 	echo "${_FIELD_CONFIG[${K}]%%|*} ${K}"
 	done | sort -n | cut -d' ' -f2)"})
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FIELD_ORDER:${FIELD_ORDER}"
 
 	_FAV_KEYS=()
 	for (( I = 1; I <= ${#FIELD_ORDER}; I++ ));do
@@ -616,46 +623,41 @@ fav_manage () {
 				add) msg_box -t2 "<r>Add Cancelled<N>"; ADD_CANCELLED=true;;
 				edit) msg_box -t2 "<r>Edit Cancelled<N>"; EDIT_CANCELLED=true;;
 			esac
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Quit request - returning:${RC}"
 			break    # User pressed 'q' or aborted; stop processing
 		elif [[ ${RC} -eq 2 ]];then
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Field skip - returning:${RC}"
 			continue # Prerequisite gating check not met; skip field
 		fi
 
 		# RC=0 falls through naturally to record _FAV_VALUE whether it's new or retained!
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FIELD:${FIELD}"
 		case ${FIELD} in
 			qkey)
 				if [[ ${MODE} == 'add' ]];then
 					grep -Fiq "${_FAV_VALUE}|" ${_YTS_FAVORITES}
 					if [[ ${?} -eq 0 ]];then
+						[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Found ${_FAV_VALUE} - not unique"
 						msg_box -p -PK "Query key:<w>${_FAV_VALUE}<N> exists. Key must be unique"
 						msg_box_clear
 						(( I-- ))
 						continue
 					fi
 				fi
-				_FAV_KEYS+=("$(str_trim "${_FAV_VALUE}")")
-				;;
-			dkey) _FAV_KEYS+=("$(str_trim "${_FAV_VALUE}")")
-						;;
-			list)
-				_QUERY_OPTS[LIST]=${_FAV_VALUE}
-				if [[ ${_FAV_VALUE} == 'youtube' ]];then
-					_QUERY_OPTS[ENGINE]='youtube'
-				elif [[ ${_QUERY_OPTS[VAL]} == 'rumble' || ${_FAV_VALUE} == 'rumble' ]];then
-					_QUERY_OPTS[ENGINE]='rumble'
-				elif [[ ${_FAV_VALUE} == 'custom' ]];then
-					_QUERY_OPTS[ENGINE]=''
-				fi
-				;;
-			engine) _QUERY_OPTS[ENGINE]=${_FAV_VALUE} ;;
-			range)  _QUERY_OPTS[RANGE]=${_FAV_VALUE} ;;
-			strict) _QUERY_OPTS[STRICT]=${_FAV_VALUE} ;;
-			filter) _QUERY_OPTS[FILTER]=${_FAV_VALUE} ;;
-			query)  _QUERY_OPTS[QTYPE]=${_FAV_VALUE} ;;
+				_FAV_KEYS+=("$(str_trim "${_FAV_VALUE}")");;
+			dkey) _FAV_KEYS+=("$(str_trim "${_FAV_VALUE}")");;
+			list)		_QUERY_OPTS[LIST]=${_FAV_VALUE};;
+			engine) _QUERY_OPTS[ENGINE]=${_FAV_VALUE};;
+			range)	[[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]] && _QUERY_OPTS[RANGE]=${_FAV_VALUE};;
+			filter) [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]] && _QUERY_OPTS[FILTER]=${_FAV_VALUE};;
+			query)  [[ ${_QUERY_OPTS[ENGINE]} == 'rumble' ]] && _QUERY_OPTS[QTYPE]=${_FAV_VALUE};;
 		esac
 	done
 
 	_FAV_ROW=($(fav_set_key "${_FAV_KEYS[1]:l:gs/ /_/}|${_FAV_KEYS[2]:gs/ /_/}"))
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _FAV_ROW:${_FAV_ROW}"
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning 0"
 	case ${MODE} in
 		add) [[ ${ADD_CANCELLED} == 'false' ]] && {fav_add "${_FAV_ROW}"; return 0} || return 1;;
 		edit) [[ ${EDIT_CANCELLED} == 'false' ]] && {fav_update "${_FAV_ROW}"; return 0} || return 1;;
@@ -684,16 +686,19 @@ fav_fields () {
 	local REQUIRED_VAL=''
 	local RC=0
 
-	# Fixed Gating Check: Reads directly from _QUERY_OPTS associative array
-	if [[ -n ${PRE_KEY} ]];then
-		CURRENT_VAL="${_QUERY_OPTS[${PRE_KEY}]}"
-		REQUIRED_VAL="${PRE_VAL}"
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
+	if [[ -n ${PRE_KEY} ]];then # Gating Check: Read from _QUERY_OPTS
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: PRE_KEY:${PRE_KEY}"
+		CURRENT_VAL="${_QUERY_OPTS[${PRE_KEY}]}" && REQUIRED_VAL="${PRE_VAL}"
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
 		if [[ ${CURRENT_VAL} != ${REQUIRED_VAL} ]];then
-			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0}: Gating check failed for ${FIELD}. Required ${PRE_KEY}=${REQUIRED_VAL}, got '${CURRENT_VAL}'"
-			return 2 # Return 2 to signal a skip rather than a cancellation error
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning 2 (field skip) CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
+			return 2 # Return 2 signals a field skip
 		fi
 	fi
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Field type:${F_TYPE}"
 	case ${F_TYPE} in
 		text) _fav_text_prompt ${MODE} "${F_TITLE}" "${VALUE}" ${_INLINE_BOX[X]} ${_INLINE_BOX[Y]}
 					RC=${?}
@@ -702,6 +707,7 @@ fav_fields () {
 					RC=${?}
 					;;
 	esac
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning:${RC}"
 	return ${RC}
 }
 
@@ -713,29 +719,37 @@ _fav_menu_prompt () {
 	local -a RAW_PAIRS=("${(@Pkv)TARGET_REF}") # Unpack keys and values from array
 	local -A TARGET_MAP=("${RAW_PAIRS[@]}")
 	local -a FORMATTED_ITEMS=()
-	local K=''
 	local MATCH=''
+	local K
+
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	# Numerically sort keys using (ok) to guarantee rendering order
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: TARGET_REF:${TARGET_REF}"
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo _QUERY_OPT:${K}, OPT:${_QUERY_OPTS[${K}]};done)"
 	for K in ${(ok)TARGET_MAP};do
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
-		[[ ${TARGET_REF} == "_YT_STRICT_LIST" ]] && MATCH=${_QUERY_OPTS[STRICT]}
-		[[ ${TARGET_REF} == "_YT_CANDIDATE_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
+		[[ ${TARGET_REF} == "_YT_FILTER_LIST" ]] && MATCH=${_QUERY_OPTS[FILTER]}
 		[[ ${TARGET_REF} == "_YT_RANGE_LIST" ]] && MATCH=${_QUERY_OPTS[RANGE]}
 		[[ ${TARGET_REF} == "_RM_QUERY_LIST" ]] && MATCH=${_QUERY_OPTS[QUERY]}
 
-		if [[ ${MATCH} == ${TARGET_MAP[${K}]} ]];then
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: COMPARE: MATCH:${MATCH}, TARGET_MAP:${TARGET_MAP[${K}]}"
+		if [[ ${MATCH} == ${TARGET_MAP[${K}]} && ${MODE} == 'edit' ]];then
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: MATCH - Display highlighted value"
 			FORMATTED_ITEMS+=("${K}) <g>${TARGET_MAP[${K}]}<N>") # Highlight current value in list
 		else
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: NO MATCH - Display normal value"
 			FORMATTED_ITEMS+=("${K}) ${TARGET_MAP[${K}]}")
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FORMATTED_ITEMS:${FORMATTED_ITEMS}"
 
 	while true;do
 		_MSG_KEY=''
 		msg_box -c -H1 -p -PS -jl "${TITLE}|${(j:|:)FORMATTED_ITEMS}|or (Enter q to quit)"
 		if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: QUIT request - returning:${RC}"
 			return 1
 		fi
 
@@ -753,6 +767,7 @@ _fav_menu_prompt () {
 			fi
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: _FAV_VALUE:${_FAV_VALUE} - returning:${RC}"
 	return 0
 }
 
@@ -761,8 +776,9 @@ fav_parse_opts () {
 	local -a PARTS=()
 	local LIST_TYPE=''
 	local ENGINE_TYPE=''
+	local K
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	PARTS=("${(@s:|:)FAV_ROW}")
 
@@ -778,8 +794,9 @@ fav_parse_opts () {
 	if [[ ${LIST_TYPE} == 'y' ]];then
 		_QUERY_OPTS[LIST]='youtube'
 		_QUERY_OPTS[ENGINE]='youtube'
-		[[ ${PARTS[4]} == 's' ]] && _QUERY_OPTS[STRICT]='strict' || _QUERY_OPTS[STRICT]='no-strict'
-		[[ ${PARTS[4]} == 'f' ]] && _QUERY_OPTS[FILTER]='filter' || _QUERY_OPTS[FILTER]='no-filter'
+		[[ ${PARTS[4]} == 'n' ]] && _QUERY_OPTS[FILTER]='none'
+		[[ ${PARTS[4]} == 's' ]] && _QUERY_OPTS[FILTER]='strict'
+		[[ ${PARTS[4]} == 'f' ]] && _QUERY_OPTS[FILTER]='filter'
 		[[ -n ${PARTS[5]} ]] && _QUERY_OPTS[RANGE]=${PARTS[5]} || _QUERY_OPTS[RANGE]='recent'
 	elif [[ ${LIST_TYPE} == 'r' ]];then
 		_QUERY_OPTS[LIST]='rumble'
@@ -790,14 +807,16 @@ fav_parse_opts () {
 		ENGINE_TYPE=${PARTS[4]}
 		if [[ ${ENGINE_TYPE} == 'y' ]];then
 			_QUERY_OPTS[ENGINE]='youtube'
-			[[ ${PARTS[5]} == 's' ]] && _QUERY_OPTS[STRICT]='strict' || _QUERY_OPTS[STRICT]='no-strict'
-			[[ ${PARTS[5]} == 'f' ]] && _QUERY_OPTS[FILTER]='filter' || _QUERY_OPTS[FILTER]='no-filter'
+			[[ ${PARTS[5]} == 'n' ]] && _QUERY_OPTS[FILTER]='none'
+			[[ ${PARTS[5]} == 's' ]] && _QUERY_OPTS[FILTER]='strict'
+			[[ ${PARTS[5]} == 'f' ]] && _QUERY_OPTS[FILTER]='filter'
 			[[ -n ${PARTS[6]} ]] && _QUERY_OPTS[RANGE]=${PARTS[6]} || _QUERY_OPTS[RANGE]='recent'
 		elif [[ ${ENGINE_TYPE} == 'r' ]];then
 			_QUERY_OPTS[ENGINE]='rumble'
 			_QUERY_OPTS[QTYPE]=${PARTS[5]}
 		fi
 	fi
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo _QUERY_OPT:${K}, OPT:${_QUERY_OPTS[${K}]};done)"
 }
 
 fav_select () {
@@ -882,6 +901,7 @@ fav_select () {
 			a)
 				fav_manage add
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -890,6 +910,7 @@ fav_select () {
 			d)
 				fav_delete ${_SEL_VAL}
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -898,6 +919,7 @@ fav_select () {
 			e)
 				fav_manage edit
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -918,7 +940,7 @@ fav_set_key () {
 
 	if [[ ${_QUERY_OPTS[LIST]} == 'youtube' ]];then
 		FAV_KEY+="|y"
-		if [[ ${_QUERY_OPTS[STRICT]} == 'strict' ]];then
+		if [[ ${_QUERY_OPTS[FILTER]} == 'strict' ]];then
 			FAV_KEY+='|s'
 		elif [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
 			FAV_KEY+='|f'
@@ -933,7 +955,7 @@ fav_set_key () {
 		FAV_KEY+="|c"
 		if [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]];then
 			FAV_KEY+="|y"
-			if [[ ${_QUERY_OPTS[STRICT]} == 'strict' ]];then
+			if [[ ${_QUERY_OPTS[FILTER]} == 'strict' ]];then
 				FAV_KEY+='|s'
 			elif [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
 				FAV_KEY+='|f'
@@ -958,12 +980,15 @@ _fav_text_prompt () {
 	local Y_COORD="${5}"
 	local INPUT_VAL=""
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
+
 	while true;do
 		INPUT_VAL=$(inline_vi_edit "${TITLE}" "${CURRENT_VALUE}" ${X_COORD} ${Y_COORD}) # Collect user input
 		
 		# If user pressed Enter and kept/returned the exact current value (or empty) during edit mode:
 		if [[ ${MODE} == 'edit' && ( -z "${INPUT_VAL}" || "${INPUT_VAL}" == "${CURRENT_VALUE}" ) ]];then
 			_FAV_VALUE="${CURRENT_VALUE}"
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Retention: returning:${RC}"
 			return 0 # Treat retention as a standard success (0), matching menu prompt behavior!
 		fi
 
@@ -971,6 +996,7 @@ _fav_text_prompt () {
 			msg_box -p -PK "${TITLE} must be populated|Enter a value or (q)uit"
 			msg_box_clear
 			if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Empty value - returning:${RC}"
 				return 1 # Code 1 = Cancelled
 			fi
 		else
@@ -978,6 +1004,7 @@ _fav_text_prompt () {
 			break
 		fi
 	done
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning:${RC}"
 	return 0 # Code 0 = Success
 }
 
@@ -1614,7 +1641,7 @@ query_youtube () {
 	local QKEY=''
 	local RETRIES=3
 	local STR=''
-	local STRICT_ARG=''
+	local FILTER_ARG=''
 	local TRY=0
 	local C=''
 	local K=''
@@ -1625,16 +1652,16 @@ query_youtube () {
 	ping -w1 www.youtube.com >/dev/null 2>&1
 	[[ ${?} -ne 0 ]] && msg_box -p -PK "YouTube is down" && return 1
 
-	if [[ ${_QUERY_OPTS[STRICT]} == 'strict' ]];then
-		STR="is strict" && STRICT_ARG='-s'
+	if [[ ${_QUERY_OPTS[FILTER]} == 'strict' ]];then
+		STR="is strict" && FILTER_ARG='-s'
 	else
-		STR="is not strict" && STRICT_ARG=''
+		STR="is not strict" && FILTER_ARG=''
 	fi
 
 	logit ${_YT_DBG_LOG} "${0}: Creating listing for QKEY:${_QUERY_OPTS[QKEY]}, query ${STR}"
 	logit ${_YT_DBG_LOG} "${0}:\n_QUERY_OPTS:\n $(for K in ${(ok)_QUERY_OPTS};do printf '\t-> %s:%s\n' ${K} ${_QUERY_OPTS[${K}]};done)"
 
-	g_PROXY_CMD="${_QUERY_SCRIPT} ${STRICT_ARG} -a ${_QUERY_OPTS[RANGE]} ${(qqq)_QUERY_OPTS[QKEY]}" # Quote key
+	g_PROXY_CMD="${_QUERY_SCRIPT} ${FILTER_ARG} -a ${_QUERY_OPTS[RANGE]} ${(qqq)_QUERY_OPTS[QKEY]}" # Quote key
 	logit ${_YT_DBG_LOG} "${0}: g_PROXY_CMD:${g_PROXY_CMD}"
 
 	if [[ ${_DEBUG} -ge ${_LOW_DBG} ]];then
@@ -1707,7 +1734,7 @@ query_youtube () {
 		# Title translations
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
 			if is_non_english ${TITLE:l};then
-				[[ ${_DEBUG} -gt ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
+				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
 				msg_box -x24 -y$(center -H -w18) "<c>Translating<N>..."
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
@@ -1779,7 +1806,7 @@ set_item_color () {
 set_query_msg () {
 	local MSG=''
 
-	if [[ ${_QUERY_OPTS[STRICT]} == "strict" ]];then
+	if [[ ${_QUERY_OPTS[FILTER]} == "strict" ]];then
 		MSG="Strict"
 	elif [[ ${_QUERY_OPTS[FILTER]} == "filter" ]];then
 		MSG="Filtered"
@@ -1863,7 +1890,7 @@ opt_type () {
 	case ${OPT} in
 		a) echo "<RANGE>";;
 		f) echo "<FILTER>";;
-		s) echo "<STRICT>";;
+		s) echo "<FILTER>";;
 		u) echo "<URL>";;
 		w) echo "<SITE_CODE>";;
 		S) echo "<SEARCHTERM>";;
@@ -1899,11 +1926,10 @@ usage () {
 	echo -e "\n${WHITE_FG}Usage${RESET}: ${_SCRIPT} ${OPTS} [$(opt_type S)]\n"
 	echo -e "${WHITE_FG}-H${RESET} help"
 	echo -e "${WHITE_FG}-D${RESET} debug"
-	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${MAGENTA_FG}YouTube${RESET}]"
+	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${CYAN_FG}YouTube${RESET}]"
 	echo -e "${WHITE_FG}-T${RESET} $(opt_type T) Rumble query type (l)ive, (c)hannel, (u)ser (g)eneral [${WHITE_FG}default${RESET}]  (${MAGENTA_FG}Rumble${RESET} only)"
-	echo -e "${WHITE_FG}-a${RESET} $(opt_type a) [all,recent,min,hour,day,week,month,year] (${MAGENTA_FG}YouTube${RESET} only)"
-	echo -e "${WHITE_FG}-f${RESET} $(opt_type f) [y,n] filter query on author (${MAGENTA_FG}YouTube${RESET} only)"
-	echo -e "${WHITE_FG}-s${RESET} enable strict filter [author must match query string] (${MAGENTA_FG}YouTube${RESET} only)"
+	echo -e "${WHITE_FG}-a${RESET} $(opt_type a) [all,recent,min,hour,day,week,month,year] (${CYAN_FG}YouTube${RESET} only)"
+	echo -e "${WHITE_FG}-f${RESET} $(opt_type f) [(s)trict,(f)ilter,(n)one] filter query on author (${CYAN_FG}YouTube${RESET} only)"
 	echo -e "${WHITE_FG}-w${RESET} $(opt_type w) browse website (y)outube (r)umble"
 	echo -e "\n${WHITE_FG}DESC${RESET}:${DESC}"
 	) >&2
@@ -1911,7 +1937,7 @@ usage () {
 	exit_leave $(err_msg_exit ${PENDING_MSGS})
 }
 
-OPTSTR=":HDRT:Va:sw:"
+OPTSTR=":HDRT:Va:f:w:"
 OPTIND=0
 
 HELP_OPT=false
@@ -1921,7 +1947,6 @@ ENGINE_OPT=youtube
 FILTER_OPT=''
 QTYPE_OPT=''
 RANGE_OPT=''
-STRICT_OPT=''
 WEB_OPT=''
 
 while getopts ${OPTSTR} OPTION;do
@@ -1932,7 +1957,6 @@ while getopts ${OPTSTR} OPTION;do
      T) QTYPE_OPT=${OPTARG:l};;
      a) RANGE_OPT=${OPTARG:l};;
      f) FILTER_OPT=${OPTARG:l};;
-     s) STRICT_OPT='strict';;
      w) WEB_OPT=${OPTARG};;
      :) print -u2 "${_SCRIPT}: option: -${OPTARG} requires an argument"; usage;;
     \?) print -u2 "${_SCRIPT}: ${BOLD}${RED_FG}Unknown option${RESET} -${OPTARG}"; usage;;
@@ -2008,7 +2032,7 @@ fi
 [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Validating engine options"
 # Catch invalid engine options
 if [[ ${ENGINE_OPT} == 'rumble' ]];then
-	if [[ -n ${STRICT_OPT} ]];then
+	if [[ -n ${FILTER_OPT} ]];then
 		usage "Option:$(opt_type s) is a YouTube only option"
 	elif [[ -n ${FILTER_OPT} ]];then
 		usage "Option:$(opt_type f) is a YouTube only option"
@@ -2023,7 +2047,7 @@ fi
 # Parse options
 if [[ ${ENGINE_OPT} == 'rumble' ]];then
 	if [[ -n ${QTYPE_OPT} ]];then
-		if [[ ${_RM_QT_OPTS[(i)${QTYPE_OPT}]} -gt ${#_RM_QT_OPTS} ]];then
+		if [[ ${_RUMBLE_QTYPE_OPTS[(i)${QTYPE_OPT}]} -gt ${#_RUMBLE_QTYPE_OPTS} ]];then
 			exit_leave $(err_msg_exit "Invalid $(opt_type T): ${QTYPE_OPT}")
 		fi
 	else
@@ -2040,10 +2064,10 @@ elif [[ ${ENGINE_OPT} == 'youtube' ]];then
 		RANGE_OPT=a # Default to all
 	fi
 
-	if [[ ${STRICT_OPT} == 'strict' ]];then
+	if [[ ${FILTER_OPT} == 's' ]];then
 		SEARCHTERM="-s ${SEARCHTERM}"
 	else
-		STRICT_OPT=n # Default to non strict
+		FILTER_OPT=n # Default to none
 	fi
 fi
 
@@ -2072,8 +2096,7 @@ else # Args passed
 	_QUERY_OPTS[ENGINE]=${ENGINE_OPT}
 	_QUERY_OPTS[FILTER]=${FILTER_OPT}
 	_QUERY_OPTS[RANGE]=${RANGE_OPT}
-	_QUERY_OPTS[STRICT]=${STRICT_OPT}
-	_QUERY_OPTS[QTYPE]=${_RM_QT_OPTS[${QTYPE_OPT}]}
+	_QUERY_OPTS[QTYPE]=${_RUMBLE_QTYPE_OPTS[${QTYPE_OPT}]}
 
 	logit ${_YT_DBG_LOG} "_QUERY_OPTS: $(for K in ${(ok)_QUERY_OPTS};do printf '%s:%s ' ${K} ${_QUERY_OPTS[${K}]};done)"
 	msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|$(set_query_msg)"

@@ -240,7 +240,7 @@ elif [[ -z ${FILE_OUT} ]];then # Marshall terminal output
 	LONGEST_FN=0
 	LONGEST_LN=0
 	NDX=0
-	typeset -R3 LNUM
+	typeset -R4 LNUM
 	for L in ${(uo)_RAWLIST};do
 		((NDX++))
 		clear

@@ -18,7 +18,9 @@ _vut() {
                 "merge[Merge videos]" \
                 "rescale[Rescale videos]" \
                 "dts2ac3[Convert DTS audio to AC3]" \
-                "volume[Increase volume by 3db]"
+                "volume[Increase volume by 3db]" \
+                "stereo[Convert audio from surround to stereo]" \
+                "extract[Extract audio from video to wav]" \
             ;;
         args)
             case ${line[1]} in
@@ -28,6 +30,8 @@ _vut() {
                 rescale) _do_rescale ;;
                 dts2ac3) _do_dts2ac3 ;;
                 volume) _do_volume ;;
+                stereo) _do_stereo ;;
+                extract) _do_extract ;;
             esac
             ;;
     esac
@@ -64,6 +68,18 @@ _do_dts2ac3() {
 }
 
 _do_volume() {
+    _arguments -s \
+        '-H[help]' \
+        '*:file:_files -W ${PWD}'
+}
+
+_do_stereo() {
+    _arguments -s \
+        '-H[help]' \
+        '*:file:_files -W ${PWD}'
+}
+
+_do_extract() {
     _arguments -s \
         '-H[help]' \
         '*:file:_files -W ${PWD}'

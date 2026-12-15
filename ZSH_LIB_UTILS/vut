@@ -35,6 +35,8 @@ merge 1
 rescale 1
 dts2ac3 1
 volume 1
+stereo 1
+extract 1
 )
 
 _UTILS_DESC=(
@@ -44,6 +46,8 @@ merge "MERGE:Merge videos"
 rescale "SCALE:Rescale videos"
 dts2ac3 "AUDIO:Convert DTS audio to AC3"
 volume "AUDIO:Increase volume by 3db"
+stereo "AUDIO:Convert audio to stereo"
+extract "AUDIO:Extract audio from video"
 )
 
 _WRAPPER=${0:t}
@@ -178,12 +182,6 @@ ___EOF
 	#--End GetOpts--
 
 	# Execution
-	# TODO: Add additional video job
-	# TODO: Convert surround sound to stereo
-	# TODO:    "ffmpeg -i input.mkv -c:v copy -af "pan=stereo|FL=0.5*FC+0.7*FL+0.3*BL|FR=0.5*FC+0.7*FR+0.3*BR" -c:a aac -b:a 256k
-	# TODO: Extract audio from mp4
-	# TODO:    ffmpeg -i ${VID} -q:a 0 -map a ${VID}.wav
-	
 	[[ ${_DEBUG} -eq 0 ]] && do_smcup
 
 	if [[ ${#} -eq 0 ]];then
@@ -310,10 +308,6 @@ ___EOF
 volume () {
 	local DESC=''
 	local -a FN_ARG=()
-	local DB=''
-	local LONGEST=0
-	local LIST=()
-	local F=''
 
 	read -r -d '' DESC<<___EOF
 Increase video volume by 3db
@@ -326,7 +320,7 @@ ___EOF
 		tabs 5
 		[[ ${_SMCUP} == 'true' ]] && do_rmcup
 
-		echo "${WHITE_FG}\nUsage${RESET}:${_WRAPPER} ${_SCRIPT} [-H] <VIDEO_FILES>\n"
+		echo "${WHITE_FG}\nUsage${RESET}:${_WRAPPER} ${_SCRIPT} [-H] <VIDEO_FILE>\n"
 		echo "${WHITE_FG}Desc${RESET}:${DESC}"
 
 		exit_leave $(err_msg_exit ${PENDING_MSGS})
@@ -338,10 +332,76 @@ ___EOF
 	[[ ! -f ${FN_ARG} ]] && exit_leave 1 $(err_msg_exit E "File not found:${FN_ARG}")
 	
 	file ${FN_ARG} | grep -qi 'media\|matroska\|video'
-	[[ ${?} -ne 0 ]] && exit_leave 1 $(err_msg_exit E "File not a video:${FN_ARG}")
+	[[ ${?} -ne 0 ]] && exit_leave 1 $(err_msg_exit E "File is not a video:${FN_ARG}")
 
 	echo "\n${CYAN_FG}Increasing volume by 3dB...${RESET}"
 	ffmpeg -i "${FN_ARG}" -af "volume=3dB" ${FN_ARG:r}_v+3d.${FN_ARG:e}
+}
+
+stereo () {
+	local DESC=''
+	local -a FN_ARG=()
+
+	read -r -d '' DESC<<___EOF
+Extract audio from video
+___EOF
+
+	# Functions
+	usage () {
+		local -a PENDING_MSGS=(${@})
+
+		tabs 5
+		[[ ${_SMCUP} == 'true' ]] && do_rmcup
+
+		echo "${WHITE_FG}\nUsage${RESET}:${_WRAPPER} ${_SCRIPT} [-H] <VIDEO_FILE>\n"
+		echo "${WHITE_FG}Desc${RESET}:${DESC}"
+
+		exit_leave $(err_msg_exit ${PENDING_MSGS})
+	}
+
+	# Execution
+	[[ ${1} == '-H' ]] && usage
+	[[ ${#} -eq 0 ]] && usage "Missing required argument:<VIDEO FILE>" || FN_ARG=(${@})
+	[[ ! -f ${FN_ARG} ]] && exit_leave 1 $(err_msg_exit E "File not found:${FN_ARG}")
+	
+	file ${FN_ARG} | grep -qi 'media\|matroska\|video'
+	[[ ${?} -ne 0 ]] && exit_leave 1 $(err_msg_exit E "File is not a video:${FN_ARG}")
+
+	echo "\n${CYAN_FG}Converting surround sound to stereo...${RESET}"
+	ffmpeg -i "${FN_ARG}" -c:v copy -af "pan=stereo|FL=0.5*FC+0.7*FL+0.3*BL|FR=0.5*FC+0.7*FR+0.3*BR" -c:a aac -b:a 256k ${FN_ARG:r}.stereo.${FN_ARG:e}
+}
+
+extract () {
+	local DESC=''
+	local -a FN_ARG=()
+
+	read -r -d '' DESC<<___EOF
+Extract audio from video to wav
+___EOF
+
+	# Functions
+	usage () {
+		local -a PENDING_MSGS=(${@})
+
+		tabs 5
+		[[ ${_SMCUP} == 'true' ]] && do_rmcup
+
+		echo "${WHITE_FG}\nUsage${RESET}:${_WRAPPER} ${_SCRIPT} [-H] <VIDEO_FILE>\n"
+		echo "${WHITE_FG}Desc${RESET}:${DESC}"
+
+		exit_leave $(err_msg_exit ${PENDING_MSGS})
+	}
+
+	# Execution
+	[[ ${1} == '-H' ]] && usage
+	[[ ${#} -eq 0 ]] && usage "Missing required argument:<VIDEO FILE>" || FN_ARG=(${@})
+	[[ ! -f ${FN_ARG} ]] && exit_leave 1 $(err_msg_exit E "File not found:${FN_ARG}")
+	
+	file ${FN_ARG} | grep -qi 'media\|matroska\|video'
+	[[ ${?} -ne 0 ]] && exit_leave 1 $(err_msg_exit E "File is not a video:${FN_ARG}")
+
+	echo "\n${CYAN_FG}Extract audio from video to wav...${RESET}"
+	ffmpeg -i "${FN_ARG}" -q:a 0 -map a ${FN_ARG:r}.wav
 }
 
 merge () {
