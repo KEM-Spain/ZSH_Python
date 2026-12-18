@@ -419,6 +419,7 @@ shift $(( OPTIND - 1 ))
 #--End GetOpts--
 
 # Execution
+# TODO: The quit function is not executing after launching some apps; find out which ones and why
 [[ ${_DEBUG} -eq 0 ]] && do_smcup
 [[ ! -d ${_CFG_DIR} ]] && mkdir ${_CFG_DIR}
 [[ -e ${_APP_LOG} ]] && /bin/rm -f ${_APP_LOG} # Initialize logging

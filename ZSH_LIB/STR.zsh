@@ -116,6 +116,41 @@ str_index () {
 	perl -E 'say index($ARGV[0], $ARGV[1])' "${HAYSTACK}" "${NEEDLE}"
 }
 
+str_no_ansi() {
+    local LEN_MODE=0
+    local LINE_IN=""
+    local LINE_OUT=""
+    local ESC=""
+    local RE_ANSI=""
+    local MATCH=""
+
+    ESC=$'\x1b'
+    RE_ANSI='\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-9;?]*[ -/]*[@-~]|[@-Z\\-_])'
+
+    setopt local_options rematch_pcre
+    if has_option "l" "${@}";then
+        LEN_MODE=1
+        shift
+    fi
+
+    LINE_IN="${1}"
+    LINE_OUT="${LINE_IN}"
+
+    # Normalize literal \033 / \x1b text if present in input
+    LINE_OUT="${LINE_OUT//\\033/${ESC}}"
+    LINE_OUT="${LINE_OUT//\\x1b/${ESC}}"
+
+    while [[ "${LINE_OUT}" =~ "${RE_ANSI}" && -n "${MATCH}" ]];do
+        LINE_OUT="${LINE_OUT//${MATCH}/}"
+    done
+
+    if (( LEN_MODE ));then
+        printf '%d\n' "${#LINE_OUT}"
+    else
+        printf '%s\n' "${LINE_OUT}"
+    fi
+}
+
 str_pad_digit () {
 	local NDX=${1}
 
@@ -234,20 +269,6 @@ str_rep_char () {
 
   local CMD="print -r -- \${(pl:${LEN}::${CHAR}:)}"
 	eval ${CMD}
-}
-
-str_no_ansi () {
-    local LINE_IN="${1}"
-    local CSI_RE=$'\x1b\\[[0-9;?]*[ -/]*[@-~]'
-    local LINE_OUT=""
-
-    LINE_OUT="${LINE_IN}"
-
-    while [[ "${LINE_OUT}" =~ "${CSI_RE}" ]]; do
-        LINE_OUT="${LINE_OUT//"${MATCH}"/}"
-    done
-
-    print -r -- "${LINE_OUT}"
 }
 
 str_to_ascii() {

@@ -53,7 +53,6 @@ typeset -A _MSG_DELAY=(SHORT .5 MED 2 LONG 4)
 typeset -A _OB=()
 typeset -A _PARTIALS=()
 typeset -A _QUERY_OPTS=()
-typeset -A _QUICK_DOWNLOAD=()
 typeset -A _RUMBLE_QTYPE_OPTS=(l live u user c channel g general)
 typeset -A _RUMBLE_ROWS=()
 typeset -A _SEEN=()
@@ -120,6 +119,7 @@ _YT_URL_LOG=${_YT_DLP_CFG}/yt.url.log
 
 # Globals
 g_CMDLINE_ARGS=false
+g_FAVS_LOADED=false
 g_INDICATOR_FLIP=false
 g_LAST_CODE_UPD=?
 g_LAST_SPEED=0
@@ -180,7 +180,6 @@ action_do () {
 	{
 		for M in ${_MARKED};do
 			((DL_CNT++))
-			_QUICK_DOWNLOAD[${M}]=false
 			_CANCELLED[${DL_CNT}]=false
 			_DOWNLOADS[${DL_CNT}]=false
 			_FAILED[${DL_CNT}]=false
@@ -382,18 +381,6 @@ action_warn () {
 	fi
 }
 
-cont_clear_msg_area () {
-	local Y=${_CONT_COORDS[Y]}
-	local W=${_CONT_COORDS[W]}
-	local X=$(( _CONT_COORDS[X] + _CONT_COORDS[H] ))
-
-	if [[ ${_MSG_AREA_CLEARED} == 'false' ]];then
-		tcup ${X} ${Y};tput ech ${W} # Clear line below cont box
-		tcup $((++X)) ${Y};tput ech ${W} # Clear additional line 
-		_MSG_AREA_CLEARED=true
-	fi
-}
-
 cfg_init () {
 	local CFG_STATE=0
 	local -A CFG_MSGS=(1 "Missing configuration directory:${_YT_DLP_CFG}" 2 "Missing favorites file:${_YTS_FAVORITES}")
@@ -431,6 +418,18 @@ clean_title () {
 	logit ${_YT_DBG_LOG} "${0}: Title out:${TITLE}"
 
 	echo ${TITLE}
+}
+
+cont_clear_msg_area () {
+	local Y=${_CONT_COORDS[Y]}
+	local W=${_CONT_COORDS[W]}
+	local X=$(( _CONT_COORDS[X] + _CONT_COORDS[H] ))
+
+	if [[ ${_MSG_AREA_CLEARED} == 'false' ]];then
+		tcup ${X} ${Y};tput ech ${W} # Clear line below cont box
+		tcup $((++X)) ${Y};tput ech ${W} # Clear additional line 
+		_MSG_AREA_CLEARED=true
+	fi
 }
 
 download_select () {
@@ -552,6 +551,10 @@ fav_load () {
 	local QVAL=''
 	local OPTS=''
 
+	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: g_FAVS_LOADED:${g_FAVS_LOADED}"
+
+	[[ ${g_FAVS_LOADED} == 'true' ]] && return 0
+
 	_FAV_LIST=()
 
 	[[ ! -f ${_YTS_FAVORITES} ]] && return 1
@@ -561,7 +564,10 @@ fav_load () {
 		DVAL=${${(s:|:)LINE}[2]}
 		OPTS=${${(s:|:)LINE}[3,-1]}
 		_FAV_LIST[${QVAL}]="${(C)DVAL:s/_/ /}|${OPTS}"
+		[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && dbg "${0}: _FAV_LIST:${_FAV_LIST[${QVAL}]}"
 	done < ${_YTS_FAVORITES}
+
+	g_FAVS_LOADED=true
 
 	[[ -n ${_FAV_LIST} ]] && return 0 || return 1
 }
@@ -582,9 +588,6 @@ fav_manage () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	# TODO: check why some selected options are not highlighted during edit; should provide ability to add
-	# TODO: strict/filter or any option not currently selected
-	 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: MODE:${MODE}"
 
 	if [[ ${MODE} == 'edit' ]];then
@@ -723,7 +726,7 @@ _fav_menu_prompt () {
 
 	# Numerically sort keys using (ok) to guarantee rendering order
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: TARGET_REF:${TARGET_REF}"
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo KEY:${K}, VAL:${_QUERY_OPTS[${K}]};done)"
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo _QUERY_OPT:${K}, OPT:${_QUERY_OPTS[${K}]};done)"
 	for K in ${(ok)TARGET_MAP};do
 		[[ ${TARGET_REF} == "_ENG_LIST" ]] && MATCH=${_QUERY_OPTS[ENGINE]}
 		[[ ${TARGET_REF} == "_MENU_LIST" ]] && MATCH=${_QUERY_OPTS[LIST]}
@@ -813,7 +816,7 @@ fav_parse_opts () {
 			_QUERY_OPTS[QTYPE]=${PARTS[5]}
 		fi
 	fi
-	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo KEY:${K}, VAL:${_QUERY_OPTS[${K}]};done)"
+	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo _QUERY_OPT:${K}, OPT:${_QUERY_OPTS[${K}]};done)"
 }
 
 fav_select () {
@@ -898,6 +901,7 @@ fav_select () {
 			a)
 				fav_manage add
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -906,6 +910,7 @@ fav_select () {
 			d)
 				fav_delete ${_SEL_VAL}
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -914,6 +919,7 @@ fav_select () {
 			e)
 				fav_manage edit
 				if [[ ${?} -eq 0 ]];then
+					g_FAVS_LOADED=false
 					fav_load
 					return 1 # Reload favorites and refresh menu
 				fi
@@ -1699,6 +1705,7 @@ query_youtube () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} CANDIDATE_LIST:${CANDIDATE_LIST} rows"
 
 	_FIELD_LEN=()
+	NDX=0
 	for C in ${CANDIDATE_LIST};do # Filter collection
 		TITLE="${${(@s/|/)C}[${YOUTUBE_MAP[title]}]}"
 		URL="${${(@s/|/)C}[${YOUTUBE_MAP[url]}]}"
@@ -1710,7 +1717,8 @@ query_youtube () {
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
-			msg_box -x 16 "<r>Filtering<N>..."
+			(( NDX++ ))
+			msg_box -x 16 "<r>Filtering <w>${NDX}<N>..."
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
 			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
@@ -1728,8 +1736,9 @@ query_youtube () {
 		# Title translations
 		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
 			if is_non_english ${TITLE:l};then
+				(( NDX++ ))
 				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
-				msg_box -x24 -y$(center -H -w18) "<c>Translating<N>..."
+				msg_box -x24 -y$(center -H -w18) "<c>Translating <w>${NDX}<N>..."
 				TITLE=$(echo ${TITLE} | trans -brief -no-pager -no-ansi -no-theme es:en 2>/dev/null)
 				logit ${_YT_DBG_LOG} "${0}: Translated TITLE:${TITLE}"
 			fi
@@ -1920,10 +1929,10 @@ usage () {
 	echo -e "\n${WHITE_FG}Usage${RESET}: ${_SCRIPT} ${OPTS} [$(opt_type S)]\n"
 	echo -e "${WHITE_FG}-H${RESET} help"
 	echo -e "${WHITE_FG}-D${RESET} debug"
-	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${MAGENTA_FG}YouTube${RESET}]"
+	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${CYAN_FG}YouTube${RESET}]"
 	echo -e "${WHITE_FG}-T${RESET} $(opt_type T) Rumble query type (l)ive, (c)hannel, (u)ser (g)eneral [${WHITE_FG}default${RESET}]  (${MAGENTA_FG}Rumble${RESET} only)"
-	echo -e "${WHITE_FG}-a${RESET} $(opt_type a) [all,recent,min,hour,day,week,month,year] (${MAGENTA_FG}YouTube${RESET} only)"
-	echo -e "${WHITE_FG}-f${RESET} $(opt_type f) [(s)trict,(f)ilter,(n)one] filter query on author (${MAGENTA_FG}YouTube${RESET} only)"
+	echo -e "${WHITE_FG}-a${RESET} $(opt_type a) [all,recent,min,hour,day,week,month,year] (${CYAN_FG}YouTube${RESET} only)"
+	echo -e "${WHITE_FG}-f${RESET} $(opt_type f) [(s)trict,(f)ilter,(n)one] filter query on author (${CYAN_FG}YouTube${RESET} only)"
 	echo -e "${WHITE_FG}-w${RESET} $(opt_type w) browse website (y)outube (r)umble"
 	echo -e "\n${WHITE_FG}DESC${RESET}:${DESC}"
 	) >&2

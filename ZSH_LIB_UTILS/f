@@ -72,6 +72,7 @@ opt_type () {
 	local OPT=${1}
 	case ${OPT} in
 		s) echo "<SEARCHTERM>";;
+		e) echo "<EXT>";;
 		t) echo "<TYPE>";;
 	esac
 }
@@ -91,6 +92,7 @@ usage () {
 	echo -e "${WHITE_FG}-d${RESET} depth; repetition increases depth"
 	echo -e "${WHITE_FG}-p${RESET} search path (default PWD)"
 	echo -e "${WHITE_FG}-t${RESET} $(opt_type t) (default:any)"
+	echo -e "${WHITE_FG}-e${RESET} $(opt_type e) (default:any)"
 	echo -e "${WHITE_FG}\nDesc${RESET}:${DESC}"
 	) >&2
 
@@ -99,22 +101,24 @@ usage () {
 
 typeset -a OPTIONS
 
-LISTING=false
-TYPE_ARG=''
+LIST_OPT=false
+EXT_OPT=''
+TYPE_OPT=''
 OPTIND=0
-REGEX_ARG=''
-FIND_PATH=${PWD}
+SEARCHTERM=''
+PATH_OPT=${PWD}
 
-OPTSTR=":HDLdp:t:"
+OPTSTR=":HDLde:p:t:"
 
 while getopts ${OPTSTR} OPTION;do
 	case $OPTION in
      H) usage;;
      D) dbg_set_level;;
-     L) LISTING=true;;
+     L) LIST_OPT=true;;
+     e) EXT_OPT=${OPTARG};;
      d) depth_set_level;;
-     p) FIND_PATH=${OPTARG};;
-     t) TYPE_ARG="${OPTARG}";;
+     p) PATH_OPT=${OPTARG};;
+     t) TYPE_OPT="${OPTARG}";;
      :) print -u2 "${RED_FG}${_SCRIPT}${RESET}: option: -${OPTARG} requires an argument"; usage;;
     \?) print -u2 "${RED_FG}${_SCRIPT}${RESET}: ${BOLD}${RED_FG}Unknown option${RESET} -${OPTARG}"; usage;;
 	esac
@@ -128,32 +132,31 @@ shift $(( OPTIND - 1 ))
 # Marshall find command args
 MAXDEPTH=${_DEPTH}
 
-REGEX_ARG=''
+SEARCHTERM=''
 if [[ ${#} -ne 0 ]];then
-	REGEX_ARG=${1}
-	REGEX=".*${REGEX_ARG}.*"
+	SEARCHTERM=${1}
+	REGEX=".*${SEARCHTERM}.*"
 	REGEX="-regextype 'posix-extended' -iregex ${(qqq)REGEX}"
 fi
 
-if [[ -n ${TYPE_ARG} ]];then
-	case ${TYPE_ARG} in
-		f) TYPE_ARG='-type f';TDESC='Regular File';;
-		d) TYPE_ARG='-type d';TDESC='Directory';;
-		l) TYPE_ARG='-type l';TDESC='Symbolic Link';;
-		p) TYPE_ARG='-type p';TDESC='Named Pipe';;
-		c) TYPE_ARG='-type c';TDESC='Char Special';;
-		s) TYPE_ARG='-type s';TDESC='Socket';;
-		b) TYPE_ARG='-type b';TDESC='Block Special';;
-		*) usage "Invalid type:${TYPE_ARG}"
+if [[ -n ${TYPE_OPT} ]];then
+	case ${TYPE_OPT} in
+		f) TYPE_OPT='-type f';TDESC='Regular File';;
+		d) TYPE_OPT='-type d';TDESC='Directory';;
+		l) TYPE_OPT='-type l';TDESC='Symbolic Link';;
+		p) TYPE_OPT='-type p';TDESC='Named Pipe';;
+		c) TYPE_OPT='-type c';TDESC='Char Special';;
+		s) TYPE_OPT='-type s';TDESC='Socket';;
+		b) TYPE_OPT='-type b';TDESC='Block Special';;
+		*) usage "Invalid type:${TYPE_OPT}"
 	esac
 else
 	TDESC=None
 fi
 
-[[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} LISTING:${LISTING}\nMAXDEPTH:${MAXDEPTH}\nREGEX:${REGEX}\nTYPE_ARG:${TYPE_ARG:-any}"
+[[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} LIST_OPT:${LIST_OPT}\nMAXDEPTH:${MAXDEPTH}\nREGEX:${REGEX}\nTYPE_OPT:${TYPE_OPT:-any}"
 
-
-CMD="sudo find ${FIND_PATH:q} -maxdepth ${MAXDEPTH} ${REGEX} ${TYPE_ARG}"
+CMD="sudo find ${PATH_OPT:q} -maxdepth ${MAXDEPTH} ${REGEX} ${TYPE_OPT}"
 
 LIST=("${(f)$(eval ${CMD})}")
 if ! arr_is_populated "${LIST}" ;then
@@ -164,14 +167,15 @@ fi
 [[ ${_DEBUG} -gt 0 ]] && dbg "${0}:${LINENO} LIST COUNT:${#LIST}"
 
 {
-MSG="${CYAN_FG}Find command${RESET}:${WHITE_FG}${CMD} ${CYAN_FG}Type Filter${RESET}:(${WHITE_FG}${TDESC}${RESET})"
-LEN=$(str_no_ansi ${MSG})
-echo "${MSG}"
-echo $(str_unicode_line ${#LEN})
-if [[ ${LISTING} == 'true' ]];then
+HDR="${CYAN_FG}Find command${RESET}:${WHITE_FG}${CMD} ${CYAN_FG}Type Filter${RESET}:(${WHITE_FG}${TDESC}${RESET})"
+[[ -n ${EXT_OPT} ]] && HDR+=" ${CYAN_FG}Ext${RESET}:${WHITE_FG}${EXT_OPT}${RESET}"
+echo "${HDR}"
+echo $(str_unicode_line $(str_no_ansi -l ${HDR}))
+if [[ ${LIST_OPT} == 'true' ]];then
 	ls -lAdrt ${LIST}
 else
 	for L in ${LIST};do
+		[[ -n ${EXT_OPT} && ${L:e} != ${EXT_OPT} ]] && continue
 		echo ${L}
 	done
 fi

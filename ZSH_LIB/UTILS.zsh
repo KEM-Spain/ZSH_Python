@@ -809,6 +809,22 @@ num_human () {
 	) | sed 's/^[ \t]*//g' 
 }
 
+has_option() {
+    local TARGET=""
+    local OPTIND=1
+    local OPT=""
+    local SPEC=""
+    TARGET="${1}"
+    shift
+    SPEC="${TARGET}"
+    while getopts "${SPEC}" OPT 2>/dev/null; do
+        if [[ "${OPT}" == "${TARGET}" ]];then
+            return 0
+        fi
+    done
+    return 1
+}
+
 overwrite_file () {
 	local FN=${1}
 

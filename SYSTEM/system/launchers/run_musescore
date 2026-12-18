@@ -3,7 +3,7 @@ _DELAY=1
 
 CNT=$(pgrep -i -c -f /opt/musescore/musescore)
 if [[ ${CNT} -eq 0 ]];then
-	run_app_image musescore &
+	run_app_image musescore "${1}" &
 else
 	send-notification ${_DELAY} "musescore is already running..."
 fi
