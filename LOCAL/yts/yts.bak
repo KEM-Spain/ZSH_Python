@@ -108,7 +108,7 @@ _TRANS_ERR_LIMIT=6
 _WGET_OPTS='--user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/125.0.0.0 Safari/537.36" --header="Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8" --header="Accept-Charset: UTF-8,*;q=0.5" --header="Accept-Language: en-US,en;q=0.5" --header="Referer: https://rumble.com/"'
 
 _YT_DLP_CFG=~/.local/share/yts
-#_QUERY_SCRIPT="node ${_YT_DLP_CFG}/yts.js"
+_YT_REMUX='/usr/local/bin/yt_remux'
 _QUERY_SCRIPT=${_YT_DLP_CFG}/yts.py
 _YTS_DOWNLOAD_LOG=${_YT_DLP_CFG}/yts.downloads
 _YTS_FAVORITES=${_YT_DLP_CFG}/yts.favorites
@@ -202,7 +202,6 @@ action_do () {
 
 			msg_box -t${_MSG_DELAY[LONG]} -O${CYAN_FG} -H1 -P"<w><I>Use key:<c>(<w>k<c>)<w> to <B><r>cancel<N><w> download<N>" -x${_CONT_COORDS[X]} -y${_CONT_COORDS[Y]} -h${_CONT_COORDS[H]} -w${_CONT_COORDS[W]} "<g>Download Requested...<N>"
 
-			# Populate destination header info directly from the query results list
 			DEST_AUTHOR=${${(s:|:)_LIST[${M}]}[2]}
 			DEST_TITLE=${${(s:|:)_LIST[${M}]}[3]}
 
@@ -216,22 +215,29 @@ action_do () {
 			msg_box -C -jl "<c><SEP><N>"
 			msg_box -C -jl "<B><c>Download started, waiting for log activity to begin...<N>"
 
+			if [[ ! -r ${g_YTS_SESSION_LOG} ]];then
+				g_PRESERVE_LOG=true
+				_FAILED[${M}]=true
+				logit ${_YT_DBG_LOG} "${0}: ERROR Missing session log:${g_YTS_SESSION_LOG}"
+				msg_box -z -t${_MSG_DELAY[LONG]} -A"${(kv)_INFO_COORDS}" "|<Z>|<r>Session log not found<N>"
+				log_clear ${0}
+				continue
+			fi
+
 			zmodload zsh/zselect # Live progress monitoring with zselect
 			exec 3< <(tail -Fn0 "${g_YTS_SESSION_LOG}")
 
-			# Border clearing coords
 			X=$(( _CONT_COORDS[X] - 1 ))
 			Y=${_CONT_COORDS[Y]}
 			W=${_CONT_COORDS[W]}
 
-			tcup ${X} ${Y};tput ech ${W} # Clear line over cont box
+			tcup ${X} ${Y};tput ech ${W}
 
 			spinner start
 
 			while true;do
 				zselect -t 10 -a ZSEL_REPLY -r 3
 
-				# Check keyboard input instantly on every loop iteration
 				read -s -t0.01 -k1 INT_KEY 2>/dev/null
 				if [[ ${INT_KEY} == 'k' ]];then
 					spinner stop
@@ -244,7 +250,7 @@ action_do () {
 					break
 				fi
 
-				if grep -q -Ei -m1 'already been' ${g_YTS_SESSION_LOG} 2>/dev/null;then
+				if grep -q -Ei -m1 'already been' "${g_YTS_SESSION_LOG}" 2>/dev/null;then
 					spinner stop
 					logit ${_YT_DBG_LOG} "${0}: No download - video already exists"
 					msg_box -z -t${_MSG_DELAY[LONG]} -A"${(kv)_INFO_COORDS}" "|<Z>|<w>File was already downloaded...<N>"
@@ -252,7 +258,7 @@ action_do () {
 					break
 				fi
 
-				FUTURE_BROADCAST_ERR=$(grep -Ei -m1 'will begin' ${g_YTS_SESSION_LOG} 2>/dev/null)
+				FUTURE_BROADCAST_ERR=$(grep -Ei -m1 'will begin' "${g_YTS_SESSION_LOG}" 2>/dev/null)
 				if [[ ${?} -eq 0 ]];then
 					spinner stop
 					logit ${_YT_DBG_LOG} "${0}: No download - future broadcast"
@@ -263,7 +269,7 @@ action_do () {
 					break
 				fi
 
-				ERROR=$(grep -Ei -m1 '*http*error*|boringssl' ${g_YTS_SESSION_LOG} 2>/dev/null)
+				ERROR=$(grep -Ei -m1 '*http*error*|boringssl' "${g_YTS_SESSION_LOG}" 2>/dev/null)
 				if [[ ${?} -eq 0 ]];then
 					case ${ERROR} in
 						*boringssl*)	msg_box -z -t${_MSG_DELAY[MED]} -A"${(kv)_INFO_COORDS}" "|<Z>|<w>Got trans error. Retrying...<N>"
@@ -300,7 +306,6 @@ action_do () {
 					esac
 				fi
 
-				# Check log pipe activity (FD 3) with backlog draining
 				if (( ${ZSEL_REPLY[(I)3]} ));then
 					if read -u3 -r LOG_LINE;then
 						while read -u3 -t 0 -r NEXT_LINE; do
@@ -316,7 +321,6 @@ action_do () {
 								MSG="Download complete"
 								MSG="$(str_rpad ${MSG} ${_MAX_MSG_LEN})"
 								tcup ${_MAX_CONT_LINE} $(( _CONT_COORDS[Y] + 1 )); echo "${BOLD}${GREEN_FG}${MSG}${RESET}"
-								#msg_box -C -jl "<B><g>${MSG}<N>"
 								logit ${_YT_DBG_LOG} "${0}:${MSG}"
 								post_process ${DEST_AUTHOR}
 								log_add ${M}
@@ -344,20 +348,19 @@ action_do () {
 					fi
 				fi
 
-				# Tick the spinner continuously on every loop iteration
 				spinner tick
 			done
 			exec 3<&-
 			log_clear ${0}
-			sleep 1 # Job request delay
-		done # List complete
+			sleep 1
+		done
 
 		for M in ${_MARKED};do
 			[[ ${_DOWNLOADS[${M}]} == 'true' ]] && list_set_selected ${M} ${_STALE_ROW} || list_set_selected ${M} ${_AVAIL_ROW}
 		done
 
 		_MARKED=()
-		trap - INT # Downloads are finished; cancel trap
+		trap - INT
 	} always {
 		stty echo
 	}
@@ -385,10 +388,10 @@ cfg_init () {
 	local CFG_STATE=0
 	local -A CFG_MSGS=(1 "Missing configuration directory:${_YT_DLP_CFG}" 2 "Missing favorites file:${_YTS_FAVORITES}")
 
-	[[ -d ${_YT_DLP_CFG} ]] && CFG_STATE=0 || CFG_STATE=1 # Dir exists
-	[[ -f ${_YTS_FAVORITES} ]] && CFG_STATE=0 || CFG_STATE=2 # Favorites file found
-	[[ -e ${_YT_DBG_LOG} ]] && /bin/rm -f ${_YT_DBG_LOG} # Kill old log
-	logit ${_YT_DBG_LOG} "Logging started..." # Start fresh log
+	[[ -d ${_YT_DLP_CFG} ]] && CFG_STATE=0 || CFG_STATE=1
+	[[ -f ${_YTS_FAVORITES} ]] && CFG_STATE=0 || CFG_STATE=2
+	[[ -e ${_YT_DBG_LOG} ]] && /bin/rm -f ${_YT_DBG_LOG}
+	logit ${_YT_DBG_LOG} "Logging started..."
 
 	echo ${CFG_MSGS[${CFG_STATE}]}
 
@@ -412,7 +415,7 @@ clean_title () {
 	TITLE=$(strip_unwanted <<<${TITLE})
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Stripped unwanted chars:${TITLE}"
 
-	TITLE=$(str_word_clip ${TITLE} ${MAX_TITLE}) # Limit length at word boundary
+	TITLE=$(str_word_clip ${TITLE} ${MAX_TITLE})
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Clipped title:${TITLE}"
 
 	logit ${_YT_DBG_LOG} "${0}: Title out:${TITLE}"
@@ -426,8 +429,8 @@ cont_clear_msg_area () {
 	local X=$(( _CONT_COORDS[X] + _CONT_COORDS[H] ))
 
 	if [[ ${_MSG_AREA_CLEARED} == 'false' ]];then
-		tcup ${X} ${Y};tput ech ${W} # Clear line below cont box
-		tcup $((++X)) ${Y};tput ech ${W} # Clear additional line 
+		tcup ${X} ${Y};tput ech ${W}
+		tcup $((++X)) ${Y};tput ech ${W}
 		_MSG_AREA_CLEARED=true
 	fi
 }
@@ -443,7 +446,7 @@ download_select () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	_SORT_TABLE=(1 1 2 2 3 3) # Age, author, title
+	_SORT_TABLE=(1 1 2 2 3 3)
 	if [[ ${_QUERY_OPTS[ENGINE]} == 'youtube' ]];then
 		SEARCHTYPE=${_QUERY_OPTS[FILTER]}
 		SEARCHTYPE="${SEARCHTYPE}[${_QUERY_OPTS[RANGE]}]"
@@ -451,17 +454,15 @@ download_select () {
 		SEARCHTYPE=${_QUERY_OPTS[QTYPE]}
 	fi
 
-	_FIELD_LEN[AUTHOR]=$(( _FIELD_LEN[AUTHOR] + 2 )) # Add gutter
-	_FIELD_LEN[AGE]=$(( _FIELD_LEN[AGE] + 2 )) # Add gutter
+	_FIELD_LEN[AUTHOR]=$(( _FIELD_LEN[AUTHOR] + 2 ))
+	_FIELD_LEN[AGE]=$(( _FIELD_LEN[AGE] + 2 ))
 
-	# Set headings
 	list_set_header_init
 	list_set_header 'printf "Found:${WHITE_FG}%-d${RESET} $(str_pluralize video ${#_LIST})\tPlatform:${WHITE_FG}%s${RESET}\tQuery Key:${WHITE_FG}%s${RESET}\tQuery Type:${WHITE_FG}%s${RESET}\tSelected:${WHITE_FG}%s${RESET}\t${_PG}" ${#_LIST} ${_QUERY_OPTS[ENGINE]} ${SEARCHTERM} "${SEARCHTYPE}" $(list_get_selected_count)'
 	list_set_header 'printf " "'
 	list_set_header 'printf "%*s %-*s %-*s %-*s" 5 "" ${_FIELD_LEN[AGE]} "Age" ${_FIELD_LEN[AUTHOR]} "Author" ${_FIELD_LEN[TITLE]} "Title"'
 	list_set_header 'printf "%*s ${SCOL1_CLR}%-*s${RESET} ${SCOL2_CLR}%*s${RESET} ${SCOL3_CLR}%*s${RESET}" 5 "" ${_FIELD_LEN[AGE]} "$(str_unicode_line ${_FIELD_LEN[AGE]})" ${_FIELD_LEN[AUTHOR]} "$(str_unicode_line ${_FIELD_LEN[AUTHOR]})" ${_FIELD_LEN[TITLE]} "$(str_unicode_line ${_FIELD_LEN[TITLE]})"'
 
-	# Set line item
 	list_set_line_item ' 
 	local ITEM_COLOR=$(set_item_color $(item_decorate ${_LIST_NDX}));
 	printf "${BOLD}${WHITE_FG}%4s${RESET}${_MARKER} ${SHADE}${BAR}${ITEM_COLOR}%-${_FIELD_LEN[AGE]}s${RESET}${SHADE}${BAR} %-${_FIELD_LEN[AUTHOR]}s %-${_FIELD_LEN[TITLE]}s${RESET}\n" ${_LIST_NDX} "$(item_decorate ${_LIST_NDX})"  "$(get_field author ${_LIST_NDX})"  "$(get_field title ${_LIST_NDX})"
@@ -475,7 +476,6 @@ download_select () {
 	list_set_sort_defaults ARRAY "_LIST" COL 1 ORDER "a" DELIM ${_LIST_DELIM} TYPE "flat" TABLE "${(kv)_SORT_TABLE}" MAXCOL 3
 
 	while true;do
-		# Generate list for selected title
 		list_select ${_LOCAL_LIST}
 		[[ ${?} -eq 0 ]] && break
 
@@ -490,7 +490,6 @@ download_select () {
 		fi
 	done
 
-	# Reset query arrays
 	_LOCAL_LIST=()
 	_SORT_TABLE=()
 	_CANCELLED=()
@@ -502,10 +501,10 @@ download_select () {
 fav_add () {
 	local FAV_ROW="${@}"
 
-	msg_box -p -PC -H1 "Adding new favorite|KEY:${FAV_ROW:gs/|/\\|/}" # Escape delims
+	msg_box -p -PC -H1 "Adding new favorite|KEY:${FAV_ROW:gs/|/\\|/}"
 	if [[ ${_MSG_KEY:l} == "y" ]];then
-		echo ${FAV_ROW} >> ${_YTS_FAVORITES} # Append new key to file
-		sort -o -t'|' -k3,3 -k1,1 ${_YTS_FAVORITES}{,} # In-place sort
+		echo ${FAV_ROW} >> ${_YTS_FAVORITES}
+		sort -o -t'|' -k3,3 -k1,1 ${_YTS_FAVORITES}{,}
 		echo "\n${GREEN_FG}Key was added${RESET}"
 	else
 		echo "\n${RED_FG}Key was not added${RESET}"
@@ -573,7 +572,7 @@ fav_load () {
 }
 
 fav_manage () {
-	local MODE="${1}" # 'add' or 'edit'
+	local MODE="${1}"
 	local -a FIELD_ORDER=()
 	local -a OPT_LIST=()
 	local -a MSG_LIST=()
@@ -599,7 +598,6 @@ fav_manage () {
 		tcup 8 50;echo "Adding favorite"
 	fi
 
-	# Dynamically sort keys based on the embedded order index
 	FIELD_ORDER=(${(f)"$(for K in ${(k)_FIELD_CONFIG};do
 	echo "${_FIELD_CONFIG[${K}]%%|*} ${K}"
 	done | sort -n | cut -d' ' -f2)"})
@@ -624,13 +622,12 @@ fav_manage () {
 				edit) msg_box -t2 "<r>Edit Cancelled<N>"; EDIT_CANCELLED=true;;
 			esac
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Quit request - returning:${RC}"
-			break    # User pressed 'q' or aborted; stop processing
+			break
 		elif [[ ${RC} -eq 2 ]];then
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Field skip - returning:${RC}"
-			continue # Prerequisite gating check not met; skip field
+			continue
 		fi
 
-		# RC=0 falls through naturally to record _FAV_VALUE whether it's new or retained!
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: FIELD:${FIELD}"
 		case ${FIELD} in
 			qkey)
@@ -669,7 +666,6 @@ fav_fields () {
 	local FIELD=${2}
 	local VALUE="${3:-}"
 
-	# Fetch configuration string directly from global lookup array
 	local CONFIG=${_FIELD_CONFIG[${FIELD}]}
 	local -a CFG_ROW=("${(@s:|:)CONFIG}")
 	local ORDER="${CFG_ROW[1]}"
@@ -688,13 +684,13 @@ fav_fields () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	if [[ -n ${PRE_KEY} ]];then # Gating Check: Read from _QUERY_OPTS
+	if [[ -n ${PRE_KEY} ]];then
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: PRE_KEY:${PRE_KEY}"
 		CURRENT_VAL="${_QUERY_OPTS[${PRE_KEY}]}" && REQUIRED_VAL="${PRE_VAL}"
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
 		if [[ ${CURRENT_VAL} != ${REQUIRED_VAL} ]];then
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning 2 (field skip) CURRENT_VAL:${CURRENT_VAL}, REQUIRED_VAL:${REQUIRED_VAL}"
-			return 2 # Return 2 signals a field skip
+			return 2
 		fi
 	fi
 
@@ -716,7 +712,7 @@ _fav_menu_prompt () {
 	local TITLE="${2}"
 	local TARGET_REF="${3}"
 	local VALUE="${4}"
-	local -a RAW_PAIRS=("${(@Pkv)TARGET_REF}") # Unpack keys and values from array
+	local -a RAW_PAIRS=("${(@Pkv)TARGET_REF}")
 	local -A TARGET_MAP=("${RAW_PAIRS[@]}")
 	local -a FORMATTED_ITEMS=()
 	local MATCH=''
@@ -724,7 +720,6 @@ _fav_menu_prompt () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	# Numerically sort keys using (ok) to guarantee rendering order
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: TARGET_REF:${TARGET_REF}"
 	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: $(for K in ${(k)_QUERY_OPTS};do echo _QUERY_OPT:${K}, OPT:${_QUERY_OPTS[${K}]};done)"
 	for K in ${(ok)TARGET_MAP};do
@@ -737,7 +732,7 @@ _fav_menu_prompt () {
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: COMPARE: MATCH:${MATCH}, TARGET_MAP:${TARGET_MAP[${K}]}"
 		if [[ ${MATCH} == ${TARGET_MAP[${K}]} && ${MODE} == 'edit' ]];then
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: MATCH - Display highlighted value"
-			FORMATTED_ITEMS+=("${K}) <g>${TARGET_MAP[${K}]}<N>") # Highlight current value in list
+			FORMATTED_ITEMS+=("${K}) <g>${TARGET_MAP[${K}]}<N>")
 		else
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: NO MATCH - Display normal value"
 			FORMATTED_ITEMS+=("${K}) ${TARGET_MAP[${K}]}")
@@ -748,21 +743,21 @@ _fav_menu_prompt () {
 	while true;do
 		_MSG_KEY=''
 		msg_box -c -H1 -p -PS -jl "${TITLE}|${(j:|:)FORMATTED_ITEMS}|or (Enter q to quit)"
-		if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+		if [[ ${_MSG_KEY:l} == 'q' ]];then
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: QUIT request - returning:${RC}"
 			return 1
 		fi
 
 		if [[ -n ${_MSG_KEY} && -n ${TARGET_MAP[${_MSG_KEY:l}]} ]];then
-			_FAV_VALUE="${TARGET_MAP[${_MSG_KEY:l}]}" # Assign return value
+			_FAV_VALUE="${TARGET_MAP[${_MSG_KEY:l}]}"
 			break
 		else
 			if [[ ${MODE} == 'add' ]];then
 				msg_box -p -PK "No value was selected"
 				msg_box_clear
-				continue # Loop back to re-display the menu instead of returning 1
+				continue
 			else
-				_FAV_VALUE="${VALUE}" # Edit retains current value
+				_FAV_VALUE="${VALUE}"
 				break
 			fi
 		fi
@@ -903,7 +898,7 @@ fav_select () {
 				if [[ ${?} -eq 0 ]];then
 					g_FAVS_LOADED=false
 					fav_load
-					return 1 # Reload favorites and refresh menu
+					return 1
 				fi
 				_SEL_KEY=''
 				;;
@@ -912,7 +907,7 @@ fav_select () {
 				if [[ ${?} -eq 0 ]];then
 					g_FAVS_LOADED=false
 					fav_load
-					return 1 # Reload favorites and refresh menu
+					return 1
 				fi
 				_SEL_KEY=''
 				;;
@@ -921,7 +916,7 @@ fav_select () {
 				if [[ ${?} -eq 0 ]];then
 					g_FAVS_LOADED=false
 					fav_load
-					return 1 # Reload favorites and refresh menu
+					return 1
 				fi
 				_SEL_KEY=''
 				;;
@@ -983,29 +978,28 @@ _fav_text_prompt () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	while true;do
-		INPUT_VAL=$(inline_vi_edit "${TITLE}" "${CURRENT_VALUE}" ${X_COORD} ${Y_COORD}) # Collect user input
+		INPUT_VAL=$(inline_vi_edit "${TITLE}" "${CURRENT_VALUE}" ${X_COORD} ${Y_COORD})
 		
-		# If user pressed Enter and kept/returned the exact current value (or empty) during edit mode:
 		if [[ ${MODE} == 'edit' && ( -z "${INPUT_VAL}" || "${INPUT_VAL}" == "${CURRENT_VALUE}" ) ]];then
 			_FAV_VALUE="${CURRENT_VALUE}"
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Retention: returning:${RC}"
-			return 0 # Treat retention as a standard success (0), matching menu prompt behavior!
+			return 0
 		fi
 
 		if [[ -z "${INPUT_VAL}" ]];then
 			msg_box -p -PK "${TITLE} must be populated|Enter a value or (q)uit"
 			msg_box_clear
-			if [[ ${_MSG_KEY:l} == 'q' ]];then # Abort
+			if [[ ${_MSG_KEY:l} == 'q' ]];then
 				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Empty value - returning:${RC}"
-				return 1 # Code 1 = Cancelled
+				return 1
 			fi
 		else
-			_FAV_VALUE="${INPUT_VAL}" # Assign new return value
+			_FAV_VALUE="${INPUT_VAL}"
 			break
 		fi
 	done
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Returning:${RC}"
-	return 0 # Code 0 = Success
+	return 0
 }
 
 fav_update () {
@@ -1020,8 +1014,8 @@ fav_update () {
 
 	if [[ ${_MSG_KEY:l} == "y" ]];then
 		fav_delete ${_QUERY_OPTS[QKEY]} true
-		echo ${FAV_ROW} >> ${_YTS_FAVORITES} # Update key in file
-		sort -o -t'|' -k3,3 -k1,1 ${_YTS_FAVORITES}{,} # In-place sort
+		echo ${FAV_ROW} >> ${_YTS_FAVORITES}
+		sort -o -t'|' -k3,3 -k1,1 ${_YTS_FAVORITES}{,}
 		echo "\n${GREEN_FG}Key was updated${RESET}"
 	else
 		echo "\n${RED_FG}Key was not updated${RESET}"
@@ -1111,14 +1105,14 @@ job_kill () {
 	if [[ ${?} -eq 0 ]];then
 		for P in ${PIDS};do
 			kill -9 ${P} >/dev/null 2>&1
-			find /tmp -maxdepth 1 \( -name '*part' -or -name '*ytdl' -or -name '*.mp4*' \) -exec rm -rf {} \; # Clear any intermediate files
+			find /tmp -maxdepth 1 \( -name '*.part' -or -name '*.ytdl' -or -name 'yts_*' \) -exec rm -rf {} + 2>/dev/null
 			logit ${_YT_DBG_LOG} "${0}: Killed ${P}"
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${_SCRIPT:t}->${0} killing ${P}"
 		done
 	fi
 
-	if [[ ! ${functrace[1]} =~ "job_cancel" ]];then # Exit unless cancelled
-		trap - INT # Disable trap
+	if [[ ! ${functrace[1]} =~ "job_cancel" ]];then
+		trap - INT
 		g_PRESERVE_LOG=true
 		log_clear "job_kill"
 		exit_leave $(err_msg_exit "Operation cancelled")
@@ -1134,20 +1128,30 @@ job_retry () {
 	job_cancel && sleep .1
 	logit ${_YT_DBG_LOG} "${0}: Job retry..."
 
-	g_YTS_SESSION_LOG=$(job_start "${URL}")
+	job_start "${URL}"
 }
 
 job_start () {
 	local URL=${1}
 	local COOKIE_ARG=${2}
 	local YTS_LOG="${_YT_DLP_CFG}/yts_${RANDOM}.log"
-	local PID=0
+	local -i WAIT_TICKS=0
 
+	mkdir -p -- "${_YT_DLP_CFG}"
 	logit ${_YT_DBG_LOG} "Starting download for URL: ${URL} (Cookies: ${COOKIE_ARG:-none})"
 
-	$(yt ${COOKIE_ARG} ${URL} ${YTS_LOG})
+	if [[ -n ${COOKIE_ARG} ]];then
+		yt "${COOKIE_ARG}" "${URL}" "${YTS_LOG}"
+	else
+		yt "${URL}" "${YTS_LOG}"
+	fi
 
-	logit ${_YT_DBG_LOG} "Logging to ${YTS_LOG}"
+	while [[ ! -f ${YTS_LOG} && ${WAIT_TICKS} -lt 30 ]];do
+		sleep 0.1
+		(( WAIT_TICKS++ ))
+	done
+
+	logit ${_YT_DBG_LOG} "Logging to ${YTS_LOG} (exists:$([[ -f ${YTS_LOG} ]] && echo yes || echo no))"
 
 	g_YTS_SESSION_LOG=${YTS_LOG}
 }
@@ -1165,7 +1169,7 @@ strip_unwanted () {
 
 	read LINE
 
-	for W in ${UNWANTED};do # Scrub unwanted chars
+	for W in ${UNWANTED};do
 		LINE=$(sed "s/${W}//I" <<<${LINE})
 	done
 	LINE="${=LINE}"
@@ -1196,7 +1200,7 @@ last_file_downloaded () {
 	local FN=''
 	local IN=''
 
-	ST=$(/usr/bin/stat -c"%W|%i|%n" ${_DOWNLOAD_DIR}/* | sort -t'|' -k1 -r | head -1) # Sort by birth date; grab most recent
+	ST=$(/usr/bin/stat -c"%W|%i|%n" ${_DOWNLOAD_DIR}/* | sort -t'|' -k1 -r | head -1)
 	FN="${${(@s/|/)ST}[3]}"
 	IN="${${(@s/|/)ST}[2]}"
 
@@ -1212,17 +1216,17 @@ last_file_downloaded () {
 
 log_add () {
 	local NDX=${1}
-	local LF=$(last_file_downloaded) # Filename|Inode
+	local LF=$(last_file_downloaded)
 	local FN="${${(@s/|/)LF}[1]}"
 	local IN="${${(@s/|/)LF}[2]}"
-	local TL=$(get_field title ${NDX}) # Title
-	local AT=$(get_field agetime ${NDX}) # Age
-	local AU=$(get_field author ${NDX}) # Author
-	local TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<${AT}) # Video length
+	local TL=$(get_field title ${NDX})
+	local AT=$(get_field agetime ${NDX})
+	local AU=$(get_field author ${NDX})
+	local TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<${AT})
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	[[ ${FN:e} == 'part' || ${FN:e} == 'temp' ]] && return # Prevent partials in log
+	[[ ${FN:e} == 'part' || ${FN:e} == 'temp' ]] && return
 
 	echo "${IN}|${TL}|${FN:t}|${TM}|${AU}" >> ${_YTS_DOWNLOAD_LOG}
 }
@@ -1245,8 +1249,8 @@ log_clear () {
 }
 
 log_find () { 
-	local TOP=${1} # passed from LIST.zsh
-	local BOT=${2} # passed from LIST.zsh
+	local TOP=${1}
+	local BOT=${2}
 	local LINE_NUM=''
 	local LIST_AU=''
 	local LIST_TITLE=''
@@ -1260,28 +1264,26 @@ log_find () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	# Page callback - scan list to find downloaded items
-	 
 	_DOWNLOADS=()
 	_PARTIALS=()
 
 	for ((R=${TOP}; R <= ${BOT}; R++));do
 		LINE_NUM=''
 
-		LIST_TITLE=$(get_field title ${R}) # Title from list
-		LIST_AU=$(get_field author ${R}) # Author from list
-		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//') # Video length from list
+		LIST_TITLE=$(get_field title ${R})
+		LIST_AU=$(get_field author ${R})
+		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//')
 
 		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "LIST_NDX:${R} LIST_TITLE:${LIST_TITLE} LIST_AU:${LIST_AU} LIST_TM:${LIST_TM}"
 
 		if [[ -n ${LIST_TITLE[1,50]} ]];then
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "Attempting TITLE match on:${LIST_TITLE[1,50]}"
-			LOG_TITLE=$(grep -F -n -m1 -i -- ${LIST_TITLE[1,50]} ${_YTS_DOWNLOAD_LOG}) # grep -F option needed to ignore any special chars
+			LOG_TITLE=$(grep -F -n -m1 -i -- ${LIST_TITLE[1,50]} ${_YTS_DOWNLOAD_LOG})
 			if [[ ${?} -eq 0 ]];then
-				LINE_NUM="${${(@s/:/)LOG_TITLE}[1]}" # Fetch line number
-				LOG_LINE=$(sed -n "${LINE_NUM}p" ${_YTS_DOWNLOAD_LOG}) # Fetch log line
-				LOG_AU=$(grep -i -o -m1 "${LIST_AU}$" <<<${LOG_LINE}) # Match author in log line
-				LOG_TM=$(grep -o ${LIST_TM} <<<${LOG_LINE}) # Match time in log line
+				LINE_NUM="${${(@s/:/)LOG_TITLE}[1]}"
+				LOG_LINE=$(sed -n "${LINE_NUM}p" ${_YTS_DOWNLOAD_LOG})
+				LOG_AU=$(grep -i -o -m1 "${LIST_AU}$" <<<${LOG_LINE})
+				LOG_TM=$(grep -o ${LIST_TM} <<<${LOG_LINE})
 
 				if [[ ${_DEBUG} -ge ${_LOW_DBG} ]];then
 					dbg "Matched:TITLE:${LOG_TITLE}"
@@ -1312,8 +1314,8 @@ log_find () {
 }
 
 log_to_file () { 
-	local TOP=${1} # Page top row
-	local BOT=${2} # Page bot row
+	local TOP=${1}
+	local BOT=${2}
 	local FN=''
 	local LINE=''
 	local LIST_AU=''
@@ -1322,15 +1324,13 @@ log_to_file () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
-	# Page callback - pre-process list to populate download status
-	 
 	_DOWNLOADS=()
 	_PARTIALS=()
 
 	for ((R=${TOP}; R <= ${BOT}; R++));do
-		LIST_AU=$(get_field author ${R}) # Author from list
-		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//') # Video length from list
-		LINE=$(grep -i ${LIST_AU} ${_YTS_DOWNLOAD_LOG} 2>/dev/null | grep ${LIST_TM} 2>/dev/null) # Match on author/time
+		LIST_AU=$(get_field author ${R})
+		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//')
+		LINE=$(grep -i ${LIST_AU} ${_YTS_DOWNLOAD_LOG} 2>/dev/null | grep ${LIST_TM} 2>/dev/null)
 		if [[ -n ${LINE} ]];then 
 			FN="${${(@s/|/)LINE}[3]}"
 			[[ -e ${_DOWNLOAD_DIR}/${FN} ]] && break
@@ -1381,7 +1381,7 @@ log_update () {
 			mv -f ${NEW_LOG} ${_YTS_DOWNLOAD_LOG}
 			logit ${_YT_DBG_LOG} "${0}: LOG lines AFTER update:$(wc -l ${_YTS_DOWNLOAD_LOG})"
 		else
-			/bin/rm -f ${_YTS_DOWNLOAD_LOG} && touch ${_YTS_DOWNLOAD_LOG} # No files present - initialize new log
+			/bin/rm -f ${_YTS_DOWNLOAD_LOG} && touch ${_YTS_DOWNLOAD_LOG}
 			logit ${_YT_DBG_LOG} "${0}: Empty log - initializing new log"
 		fi
 	} 2>/dev/null
@@ -1424,7 +1424,6 @@ _parse_rumble () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	{
-	# Run query and filter known problem chars
 	CMD="wget ${_WGET_OPTS} -q -O - "${(qqq)QRY}" | pup '[type="application/json"]' | grep -vw script | jq | sed -e 's/,$//' -e 's/|/#/g'"
 	LIST=("${(f)$(eval ${CMD})}")
 	} 2>/dev/null
@@ -1442,18 +1441,18 @@ _parse_rumble () {
 	fi
 	
 	grep -q -m1 'locals_community' <<<${LIST}
-	[[ ${?} -eq 0 ]] && TNDX=3 || TNDX=2 # Either sets of 3 titles or sets of 2
+	[[ ${?} -eq 0 ]] && TNDX=3 || TNDX=2
 
 	for L in "${LIST[@]}";do
 		LINE=${L:Q}
-		TEXT="${LINE#*:}" # Discard everything before and including the first colon
+		TEXT="${LINE#*:}"
 		case ${LINE} in
 			*relative_url:*) continue;;
-			*url:*) [[ ${TEXT} =~ "\.html" ]] && QDATA+=${TEXT[2,-1]};; # Skip leading space
+			*url:*) [[ ${TEXT} =~ "\.html" ]] && QDATA+=${TEXT[2,-1]};;
 			*title:*)
 				(( TCNT++ ))
 				T3=$(( TCNT % TNDX ))
-				[[ ${T3} -eq 0 ]] && QDATA+="$(fix_mojibake "${TEXT[2,-1]}")" # Double quote both input and return value
+				[[ ${T3} -eq 0 ]] && QDATA+="$(fix_mojibake "${TEXT[2,-1]}")"
 				;;
 			*duration:*) DURATION=$(_parse_rumble_duration ${TEXT});QDATA+=${DURATION};;
 			*upload_date:*) D="${${(@s/T/)TEXT}[1]}";U=$(date -d "${D}" +%s);QDATA+=$(_parse_rumble_age ${U});;
@@ -1466,7 +1465,7 @@ _parse_rumble () {
 	for L in ${QDATA};do
 		(( SET++ ))
 		ROW+=${L}
-		if [[ $(( SET % 4 )) -eq 0 ]];then # Groups of 4 rows
+		if [[ $(( SET % 4 )) -eq 0 ]];then
 			if [[ ! ${ROW[4]} == *ago* ]];then
 				logit ${_YT_DBG_LOG} "${0}: parse error (expected ago in ROW 4):${ROW[4]}"
 				continue
@@ -1480,9 +1479,9 @@ _parse_rumble () {
 
 	NDX=0
 	_FIELD_LEN=()
-	for K in ${(onk)_RUMBLE_ROWS};do # Marshall final data
+	for K in ${(onk)_RUMBLE_ROWS};do
 		(( NDX++ ))
-		assign_vars 4 ${_RUMBLE_ROWS[${K}]} # URL TITLE DURATION AGE
+		assign_vars 4 ${_RUMBLE_ROWS[${K}]}
 		TITLE=${V1}
 		TITLE=${TITLE[1,${_MAX_LIST_TITLE}]}
 		AGETIME="(${V4} ${V3})"
@@ -1527,7 +1526,7 @@ _parse_rumble_duration () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	STAMP=$(strftime "%H:%M:%S" ${SECS})
-	[[ ${STAMP} =~ "^00:" ]] && STAMP="${STAMP#*:}" # Discard everything before and including the first colon
+	[[ ${STAMP} =~ "^00:" ]] && STAMP="${STAMP#*:}"
 
 	echo ${STAMP}
 }
@@ -1541,7 +1540,8 @@ post_process () {
 	local LF=''
 	local MSG="Post Processing"
 	local NEW_FN=''
-	local NDX=0
+	local REMUX_FN=''
+	local -i NDX=0
 	local F=''
 	local K=''
 
@@ -1566,11 +1566,25 @@ post_process () {
 		[[ ${?} -eq 0 ]] && logit ${_YT_DBG_LOG} "${0}: Deleted ${F}"
 	done
 
-	LF=$(last_file_downloaded) # Filename and Inode
+	LF=$(last_file_downloaded)
 	FN="${${(@s/|/)LF}[1]}"
 	logit ${_YT_DBG_LOG} "${0}: Last file downloaded:${FN}"
 
 	set_final_fn ${AUTHOR} ${FN}
+
+	LF=$(last_file_downloaded)
+	FN="${${(@s/|/)LF}[1]}"
+	if [[ -n ${FN} ]];then
+    MSG="Analyzing audio for smart TV compatibility"
+		logit ${_YT_DBG_LOG} "${0}: ${MSG}"
+	  msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
+		REMUX_FN=$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
+		if [[ ${?} -eq 0 && -n ${REMUX_FN} ]];then
+      MSG="Video remux completed"
+	    msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
+		  logit ${_YT_DBG_LOG} "${0}: ${MSG}"
+		fi
+	fi
 }
 
 query_rumble () {
@@ -1584,9 +1598,8 @@ query_rumble () {
 
 	logit ${_YT_DBG_LOG} "${0}:\n_QUERY_OPTS:\n $(for K in ${(ok)_QUERY_OPTS};do printf '\t-> %s:%s\n' ${K} ${_QUERY_OPTS[${K}]};done)"
 
-	_RUMBLE_ROWS=() # Clear
+	_RUMBLE_ROWS=()
 
-	# Queries
 	case ${_QUERY_OPTS[QTYPE]} in
 		live)			QRY="https://rumble.com/c/${_QUERY_OPTS[QKEY]}/livestreams"
 							msg_box -c "<w>Requesting <c><I>livestream channel<N> <w>search<N>..."
@@ -1661,7 +1674,7 @@ query_youtube () {
 	logit ${_YT_DBG_LOG} "${0}: Creating listing for QKEY:${_QUERY_OPTS[QKEY]}, query ${STR}"
 	logit ${_YT_DBG_LOG} "${0}:\n_QUERY_OPTS:\n $(for K in ${(ok)_QUERY_OPTS};do printf '\t-> %s:%s\n' ${K} ${_QUERY_OPTS[${K}]};done)"
 
-	g_PROXY_CMD="${_QUERY_SCRIPT} ${FILTER_ARG} -a ${_QUERY_OPTS[RANGE]} ${(qqq)_QUERY_OPTS[QKEY]}" # Quote key
+	g_PROXY_CMD="${_QUERY_SCRIPT} ${FILTER_ARG} -a ${_QUERY_OPTS[RANGE]} ${(qqq)_QUERY_OPTS[QKEY]}"
 	logit ${_YT_DBG_LOG} "${0}: g_PROXY_CMD:${g_PROXY_CMD}"
 
 	if [[ ${_DEBUG} -ge ${_LOW_DBG} ]];then
@@ -1684,7 +1697,7 @@ query_youtube () {
 
 	NDX=0
 	CANDIDATE_LIST=()
-	for L in ${QUERY_LIST};do # Initial collection
+	for L in ${QUERY_LIST};do
 		((NDX++))
 		[[ ${L:l} =~ "\bmatched\b" ]] && DATA=true && continue
 		[[ ${L:l} =~ "\bmatch on\b" ]] && DATA=true && continue
@@ -1696,8 +1709,8 @@ query_youtube () {
 			continue
 		fi
 
-		STR=$(str_to_ascii <<<${L}) # Scrub non ascii
-		STR=${STR:s/Streamed //} # Strip age of excess text
+		STR=$(str_to_ascii <<<${L})
+		STR=${STR:s/Streamed //}
 
 		CANDIDATE_LIST+=${STR}
 	done
@@ -1706,7 +1719,7 @@ query_youtube () {
 
 	_FIELD_LEN=()
 	NDX=0
-	for C in ${CANDIDATE_LIST};do # Filter collection
+	for C in ${CANDIDATE_LIST};do
 		TITLE="${${(@s/|/)C}[${YOUTUBE_MAP[title]}]}"
 		URL="${${(@s/|/)C}[${YOUTUBE_MAP[url]}]}"
 		AGE="${${(@s/|/)C}[${YOUTUBE_MAP[age]}]}"
@@ -1717,11 +1730,11 @@ query_youtube () {
 		AUTHOR="$(two_word_limit ${AUTHOR})"
 
 		if [[ ${_QUERY_OPTS[FILTER]} == 'filter' ]];then
-			(( NDX++ ))
-			msg_box -x 16 "<r>Filtering <w>${NDX}<N>..."
 			CLEAN_AUTHOR=$(print -r -- "${${(*)AUTHOR//[ _-]/}:l}")
 			CLEAN_DKEY=${(L)_QUERY_OPTS[DKEY]// /}
 			if [[ ${CLEAN_AUTHOR} != ${CLEAN_DKEY} && ${CLEAN_AUTHOR} != ${_QUERY_OPTS[QKEY]} ]];then
+				(( NDX++ ))
+				msg_box -x 16 "<r>Filtering <w>${NDX}<N>..."
 				logit ${_YT_DBG_LOG} "${0}: Video:${TITLE[1,30]} - FILTERED AUTHOR:${CLEAN_AUTHOR} != ${CLEAN_DKEY} or ${_QUERY_OPTS[QKEY]}"
 				continue
 			fi
@@ -1730,11 +1743,10 @@ query_youtube () {
 		if [[ ! ${AGE} =~ [0-9] ]];then
 			logit ${_YT_DBG_LOG} "${0}: Video:${TITLE} skipped - invalid age"
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}:${LINENO} Video:${TITLE} skipped - invalid age"
-			continue # Skip any videos not having valid age
+			continue
 		fi
 
-		# Title translations
-		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then # Language problem workaraound - spanish titles
+		if $(arr_in_array _TRANSLATE ${_QUERY_OPTS[QKEY]});then
 			if is_non_english ${TITLE:l};then
 				(( NDX++ ))
 				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: translating titles..."
@@ -1759,7 +1771,7 @@ query_youtube () {
 	if ! arr_is_populated "${_LOCAL_LIST}";then
 		msg_box -p -PK "Query failed to find any videos for:${_QUERY_OPTS[DKEY]}"
 		logit ${_YT_DBG_LOG} "${0}: Listing is empty - aborted"
-		return 1 # Search failed
+		return 1
 	fi
 
 	return 0
@@ -1774,11 +1786,11 @@ set_final_fn () {
 
 	logit ${_YT_DBG_LOG} "${0}: File arg:${FN}"
 
-	NEW_FN=$(clean_title "${AUTHOR} - ${FN:t}") # Strip problematic chars
-	NEW_FN=$(perl -pe 's/\.$//g' <<<${NEW_FN}) # Kill any trailing dots
-	NEW_FN=$(str_word_clip ${NEW_FN} ${_MAX_FILE_LEN}) # Limit length at word boundary
-	NEW_FN=$(str_trim ${FN:h}/${NEW_FN}) # trim
-	NEW_FN="${NEW_FN}.${FN:e}" # Restore path and extension
+	NEW_FN=$(clean_title "${AUTHOR} - ${FN:t}")
+	NEW_FN=$(perl -pe 's/\.$//g' <<<${NEW_FN})
+	NEW_FN=$(str_word_clip ${NEW_FN} ${_MAX_FILE_LEN})
+	NEW_FN=$(str_trim ${FN:h}/${NEW_FN})
+	NEW_FN="${NEW_FN}.${FN:e}"
 
 	logit ${_YT_DBG_LOG} "${0}: Cleaned file:${NEW_FN}"
 
@@ -1850,7 +1862,7 @@ set_rumble_row () {
 		esac
 
 		if [[ $(( NDX % 4 )) -eq 0 ]];then
-			[[ ${DURATION} =~ '00:00' ]] && continue # No livestreams
+			[[ ${DURATION} =~ '00:00' ]] && continue
 			(( g_SNDX++ ))
 			_RUMBLE_ROWS[${g_SNDX}]="${URL}|${TITLE}|${DURATION}|${AGE}"
 		fi
@@ -1873,7 +1885,7 @@ spinner () {
 					_SPIN_NDX=1
 					;;
 			stop)
-					tcup ${ROW} ${COL} && printf "    " # Clear spinner
+					tcup ${ROW} ${COL} && printf "    "
 					;;
 			tick|*)
 					tcup ${ROW} ${COL} && printf "${GREEN_FG}%s${RESET}" "${chars[_SPIN_NDX]}"
@@ -1907,8 +1919,6 @@ parse_opts () {
 	local LETTER_OPT=''
 	local O=0
 
-	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
-
 	for O in {1..${#OPTS}};do
 		[[ ${OPTS[${O}]} =~ '[A-Za-z]' ]] && LETTER_OPT=${OPTS[${O}]}
 		[[ ${O} -eq 1 && ${OPTS[${O}]} == ":" ]] && continue
@@ -1926,7 +1936,7 @@ usage () {
 	[[ ${_SMCUP} == 'true' ]] && do_rmcup
 
 	(
-	echo -e "\n${WHITE_FG}Usage${RESET}: ${_SCRIPT} ${OPTS} [$(opt_type S)]\n"
+	echo -e "\n${WHITE_FG}\nUsage${RESET}: ${_SCRIPT} ${WHITE_FG}[${RESET}${OPTS}${WHITE_FG}]${RESET} [$(opt_type S)]\n"
 	echo -e "${WHITE_FG}-H${RESET} help"
 	echo -e "${WHITE_FG}-D${RESET} debug"
 	echo -e "${WHITE_FG}-R${RESET} ${MAGENTA_FG}Rumble${RESET} query [${WHITE_FG}default ${CYAN_FG}YouTube${RESET}]"
@@ -1984,7 +1994,6 @@ FPATH=${FPATH:q}
 FGLOB="${${(@s/|/)RAWPATH}[2]}"
 PATHLBL=$(path_get_label 40)
 
-# Check for updates
 g_LAST_CODE_UPD=$(last_code_update ${_YTS_UPD_MARKER})
 if [[ (! -f ${_YTS_UPD_MARKER}) || (-f ${_YTS_UPD_MARKER} && (! ${g_LAST_CODE_UPD:l} =~ 'today')) ]];then
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Checking for updates..."
@@ -2005,7 +2014,6 @@ if [[ (! -f ${_YTS_UPD_MARKER}) || (-f ${_YTS_UPD_MARKER} && (! ${g_LAST_CODE_UP
 	fi
 fi
 
-# Capture SEARCHTERM
 RCL=$(path_get_raw_cmdline | sed "s/${_SCRIPT}//")
 for X in ${=RCL};do
 	[[ ${X} =~ '[-]' ]] && continue
@@ -2016,7 +2024,6 @@ SEARCHTERM=$(str_trim ${_STERMS})
 SEARCHTERM=${(Q)SEARCHTERM:l}
 [[ ${_DEBUG} -ge ${_LOW_DBG} && -n ${SEARCHTERM} ]] && dbg "${0:t}: SEARCHTERM:${SEARCHTERM}"
 
-# Process help request
 if [[ ${HELP_OPT} == 'true' ]];then
 	if [[ ${ENGINE_OPT} == 'youtube' ]];then
 		do_rmcup
@@ -2033,7 +2040,6 @@ if [[ ${HELP_OPT} == 'true' ]];then
 fi
 
 [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Validating engine options"
-# Catch invalid engine options
 if [[ ${ENGINE_OPT} == 'rumble' ]];then
 	if [[ -n ${FILTER_OPT} ]];then
 		usage "Option:$(opt_type s) is a YouTube only option"
@@ -2047,14 +2053,13 @@ elif [[ ${ENGINE_OPT} == 'youtube' ]];then
 fi
 
 [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Parsing engine options"
-# Parse options
 if [[ ${ENGINE_OPT} == 'rumble' ]];then
 	if [[ -n ${QTYPE_OPT} ]];then
 		if [[ ${_RUMBLE_QTYPE_OPTS[(i)${QTYPE_OPT}]} -gt ${#_RUMBLE_QTYPE_OPTS} ]];then
 			exit_leave $(err_msg_exit "Invalid $(opt_type T): ${QTYPE_OPT}")
 		fi
 	else
-		QTYPE_OPT=c # Default to channel
+		QTYPE_OPT=c
 	fi
 elif [[ ${ENGINE_OPT} == 'youtube' ]];then
 	if [[ -n ${RANGE_OPT} ]];then
@@ -2064,34 +2069,34 @@ elif [[ ${ENGINE_OPT} == 'youtube' ]];then
 			_QUERY_OPTS[RANGE]=${RANGE_OPT}
 		fi
 	else
-		RANGE_OPT=a # Default to all
+		RANGE_OPT=a
 	fi
 
 	if [[ ${FILTER_OPT} == 's' ]];then
 		SEARCHTERM="-s ${SEARCHTERM}"
 	else
-		FILTER_OPT=n # Default to none
+		FILTER_OPT=n
 	fi
 fi
 
-if [[ ${#} -eq 0 ]];then # NO args passed - select from menu
+if [[ ${#} -eq 0 ]];then
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: No args - Calling select menu"
-	if ! fav_load;then # Load favorites
+	if ! fav_load;then
 		exit_leave "Unable to load favorites"
 	fi
-	log_update # Update the log
+	log_update
 
 	while true;do
 		clear
 		if fav_select;then
 			[[ ${?} -eq 2 ]] && { clear && continue }
 			msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|$(set_query_msg)"
-			if query_${_QUERY_OPTS[ENGINE]};then # Run query
+			if query_${_QUERY_OPTS[ENGINE]};then
 				download_select ${_QUERY_OPTS[QKEY]}
 			fi
 		fi
 	done
-else # Args passed
+else
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Got args - setting query options"
 	g_CMDLINE_ARGS=true
 	_QUERY_OPTS[QKEY]=${SEARCHTERM}
@@ -2104,7 +2109,7 @@ else # Args passed
 	logit ${_YT_DBG_LOG} "_QUERY_OPTS: $(for K in ${(ok)_QUERY_OPTS};do printf '%s:%s ' ${K} ${_QUERY_OPTS[${K}]};done)"
 	msg_box "Querying <w>${_QUERY_OPTS[ENGINE]}<N> for <B><I><c>${_QUERY_OPTS[DKEY]}<N>|$(set_query_msg)"
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0:t}: Running query..."
-	if query_${_QUERY_OPTS[ENGINE]};then # Run query_
+	if query_${_QUERY_OPTS[ENGINE]};then
 		download_select ${_QUERY_OPTS[QKEY]}
 	else
 		exit_leave $(err_msg_exit "Query failed for:${_QUERY_OPTS[QKEY]}")

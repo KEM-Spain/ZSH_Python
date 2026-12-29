@@ -22,7 +22,6 @@ RED_ON_GREY="\033[0m\033[0;1;31;100m"
 CSR_OFF="\033[?25l"
 CSR_ON="\033[?25h"
 
-
 # Imports
 [[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
 source ${_LIB_DIR}/LIB_INIT.zsh
@@ -43,10 +42,11 @@ typeset -a _ARCHIVED=()
 
 # Constants
 _CFG_DIR=${HOME}/.local/share/${_SCRIPT}
+_ARCHIVE=${HOME}/.local/share/${_SCRIPT}/archive
 _DEFAULT_PATH=~/Downloads/Torrents/Library/Web
 _FILTER=(ACODEC aac VCODEC libx264)
-_FS_DISK=/dev/nvme0n1p2
 _LOG_FILE=${_CFG_DIR}/${_SCRIPT}.log
+_PROGRESS=${_CFG_DIR}/${_SCRIPT}_progress.log
 _ERR_FILE=${_CFG_DIR}/${_SCRIPT}.errors
 _CMD_FILE=${_CFG_DIR}/${_SCRIPT}.cmd
 _MAX_VALUES_LOG=${_CFG_DIR}/${_SCRIPT}.max
@@ -148,6 +148,7 @@ bar_start () {
 is_mixed_video () {
 	local -A LAST=(VFPS 0 HEIGHT 0 WIDTH 0 AFPS 0 ABRATE 0)
 	local -A MIXED=(VFPS false HEIGHT false WIDTH false AFPS false ABRATE false)
+	local -F DIFF=0
 	local AFPS=0
 	local ABRATE=0
 	local HEIGHT=0
@@ -159,7 +160,7 @@ is_mixed_video () {
 
 	for K in ${(k)_VIDEO};do
 		LBL=${K:l}
-		VAL="${${(@s/:/)${_VIDEO[${K}]}}[2]}"
+		VAL=${_VIDEO[${K}]}
 		if [[ ${LBL} =~ '_height' ]];then
 			HEIGHT=${VAL}
 			if [[ ${LAST[HEIGHT]} -ne 0 ]];then
@@ -167,6 +168,7 @@ is_mixed_video () {
 				_MAXIMUMS[HEIGHT]=$(max ${HEIGHT} ${LAST[HEIGHT]})
 			fi
 			LAST[HEIGHT]=${HEIGHT}
+			logit ${_LOG_FILE} "VIDEO KEY:${K}, HEIGHT:${HEIGHT} VAL:${VAL}"
 		fi
 		if [[ ${LBL} =~ '_width' ]];then
 			WIDTH=${VAL}
@@ -175,27 +177,40 @@ is_mixed_video () {
 				_MAXIMUMS[WIDTH]=$(max ${WIDTH} ${LAST[WIDTH]})
 			fi
 			LAST[WIDTH]=${WIDTH}
+			logit ${_LOG_FILE} "VIDEO KEY:${K}, WIDTH:${WIDTH} VAL:${VAL}"
 		fi
 		if [[ ${LBL} =~ '_vfps' ]];then
 			VFPS=${VAL}
 			if [[ ${LAST[VFPS]} -ne 0 ]];then
-				[[ ${VFPS} -ne ${LAST[VFPS]} ]] && MIXED[VFPS]=true && echo "Detected dissimilar Video FPS: ${VFPS} != ${LAST[VFPS]}" >&2
+				DIFF=$(( VFPS - LAST[VFPS] ))
+				(( DIFF < 0 )) && DIFF=$(( -DIFF ))
+				if (( DIFF > 0.05 ));then
+					MIXED[VFPS]=true
+					echo "Detected dissimilar Video FPS: ${VFPS} != ${LAST[VFPS]}" >&2
+				fi
 				_MAXIMUMS[VFPS]=$(max ${VFPS} ${LAST[VFPS]})
 			fi
 			LAST[VFPS]=${VFPS}
+			logit ${_LOG_FILE} "VIDEO KEY:${K}, VFPS:${VFPS} VAL:${VAL}"
 		fi
 	done
 
 	for K in ${(k)_AUDIO};do
 		LBL=${K:l}
-		VAL="${${(@s/:/)${_AUDIO[${K}]}}[2]}"
+		VAL=${_AUDIO[${K}]}
 		if [[ ${LBL} =~ '_afps' ]];then
 			AFPS=${VAL}
 			if [[ ${LAST[AFPS]} -ne 0 ]];then
-				[[ ${AFPS} -ne ${LAST[AFPS]} ]] && MIXED[AFPS]=true && echo "Detected dissimilar Audio FPS: ${AFPS} != ${LAST[AFPS]}" >&2
+				DIFF=$(( AFPS - LAST[AFPS] ))
+				(( DIFF < 0 )) && DIFF=$(( -DIFF ))
+				if (( DIFF > 0.05 ));then
+					MIXED[AFPS]=true
+					echo "Detected dissimilar Audio FPS: ${AFPS} != ${LAST[AFPS]}" >&2
+				fi
 				_MAXIMUMS[AFPS]=$(max ${AFPS} ${LAST[AFPS]})
 			fi
 			LAST[AFPS]=${AFPS}
+			logit ${_LOG_FILE} "AUDIO KEY:${K}, AFPS:${AFPS} VAL:${VAL}"
 		fi
 		if [[ ${LBL} =~ '_abrate' ]];then
 			ABRATE=${VAL}
@@ -204,9 +219,11 @@ is_mixed_video () {
 				_MAXIMUMS[ABRATE]=$(max ${ABRATE} ${LAST[ABRATE]})
 			fi
 			LAST[ABRATE]=${ABRATE}
+			logit ${_LOG_FILE} "AUDIO KEY:${K}, ABRATE:${ABRATE} VAL:${VAL}"
 		fi
 	done
 
+	logit ${_LOG_FILE} "AUDIO KEY:${K}, MIXED:${(kv)MIXED}"
 	[[ ${(kv)MIXED} =~ 'true' ]] && return 0 || return 1
 }
 
@@ -220,36 +237,43 @@ scan_media () {
 	local LINE_VAL=''
 	local in_video=''
 	local in_audio=''
+	local SET=false
 	local L
 
 	for L in ${LIST};do
 		LINE=$(tr -s '[:space:]' <<<${L} | tr '[\t]' '[ ]')
-		LINE_LBL=$(str_trim "${${(@s/:/)LINE}[1]}")
+		LINE_LBL=$(str_trim "${${(@As/:/)LINE}[1]}")
 		LINE=$(sed -E 's/([0-9])\s([0-9][0-9])/\1\2/' <<<${LINE})
-		LINE_VALUES=$(str_trim "${${(@s/:/)LINE}[2,-1]}" | tr '[ ]' '[|]')
-		LINE_VAL="${${(@s/|/)LINE_VALUES}[1]}"
+		LINE_VALUES=$(str_trim "${${(@As/:/)LINE}[2,-1]}" | tr '[ ]' '[|]')
+		LINE_VAL="${${(@As/|/)LINE_VALUES}[1]}"
 
 		case ${L:l} in
-			"video") 
+			video) 
 				in_video=true
 				in_audio=false
 				;;
-			"audio") 
+			audio) 
 				in_video=false
 				in_audio=true
 				;;
 		esac
 
+		SET=false
 		if [[ ${in_video} == 'true' ]];then
-			[[ ${LINE_LBL:l} =~ 'height' ]] && _VIDEO[${INODE}_height]=${LINE_VAL}
-			[[ ${LINE_LBL:l} =~ 'width' ]] && _VIDEO[${INODE}_width]=${LINE_VAL}
-			[[ ${LINE_LBL:l} =~ 'frame rate' ]] && _VIDEO[${INODE}_vfps]=${LINE_VAL}
+			case ${LINE_LBL:l} in
+				*height*) _VIDEO[${INODE}_height]=${LINE_VAL} && SET=true;;
+				*width*) _VIDEO[${INODE}_width]=${LINE_VAL} && SET=true;;
+				*"frame rate"*) [[ ! ${LINE_LBL:l} =~ 'mode|overall' ]] && _VIDEO[${INODE}_vfps]=${LINE_VAL} && SET=true;;
+			esac
 		fi
 
 		if [[ ${in_audio} == 'true' ]];then
-			[[ ${LINE_LBL:l} =~ 'bit rate' ]] && _AUDIO[${INODE}_abrate]=${LINE_VAL}
-			[[ ${LINE_LBL:l} =~ 'frame rate' ]] && _AUDIO[${INODE}_afps]=${LINE_VAL}
+			case ${LINE_LBL:l} in
+				*"bit rate"*) [[ ! ${LINE_LBL:l} =~ 'mode|overall' ]] && _AUDIO[${INODE}_abrate]=${LINE_VAL} && SET=true;;
+				*"frame rate"*) [[ ! ${LINE_LBL:l} =~ 'mode|overall' ]] && _AUDIO[${INODE}_afps]=${LINE_VAL} && SET=true;;
+			esac
 		fi
+		[[ ${SET} == 'true' ]] && logit ${_LOG_FILE} "LINE_LBL:${LINE_LBL}, LINE_VAL:${LINE_VAL}"
 	done
 }
 
@@ -299,7 +323,7 @@ show_progress () {
 
 	echo "Waiting for log generation..." >&2
 	while true;do # Wait for log generation to begin
-		[[ -s ${_LOG_FILE} ]] && break
+		[[ -s ${_PROGRESS} ]] && break
 		sleep .2
 	done
 
@@ -424,10 +448,11 @@ shift $(( OPTIND -1 ))
 # Execution
 clear 
 
-_ARCHIVED=("${(f)$(find ${_CFG_DIR} -regex "${_VIDEO_REGEX}" ! -path ${_CFG_DIR})}") # Check for archived files
+_ARCHIVED=("${(f)$(find ${_CFG_DIR} -regex "${_VIDEO_REGEX}" ! -path ${_ARCHIVE})}") # Check for archived files
 [[ -n ${_ARCHIVED} ]] && echo "${WHITE_ON_GREY}Found ${#_ARCHIVED} archived $(str_pluralize file ${#_ARCHIVED})${RESET}"
 
 [[ ! -d ${_CFG_DIR} ]] && mkdir -p ${_CFG_DIR} # Create _CFG_DIR
+[[ ! -d ${_ARCHIVE} ]] && mkdir -p ${_ARCHIVE} # Create _ARCHIVE
 [[ -e ${_CFG_DIR}/duration ]] && /bin/rm ${_CFG_DIR}/duration # Init duration file
 [[ -e ${_LOG_FILE} ]] && /bin/rm ${_LOG_FILE} # Init log
 [[ -e ${_ERR_FILE} ]] && /bin/rm ${_ERR_FILE} # Init errors
@@ -448,7 +473,7 @@ fi
 [[ ${DEL_ARCH_OPT} == 'true' ]] && archive_del ${DEL_ARCH_OPT}
 
 if [[ ${#ARGS} -gt 1 ]];then # Assume list of files
-	echo "Got a list of files..."
+	echo "Received list of files..."
 	for A in ${ARGS};do
 		[[ ! -e ${A} ]] && usage "File:${A} not found" # Assumes FQFN; TODO: should prefix w/_CFG_DIR?
 		[[ ${A} == ${OUT_FILE_OPT} ]] && exit_leave $(err_msg_exit "Output filename must differ from any input file:${OUT_FILE_OPT}")
@@ -487,7 +512,7 @@ fi
 OUT_FILE_OPT=${_FLIST[1]:h}/${OUT_FILE_OPT:r:gs/ /_/}.mp4
 
 NDX=0
-for F in ${_FLIST};do # Set inputs
+for F in ${(on)_FLIST};do # Set inputs
 	[[ -e ${F:t} ]] && FN=${F:t} || FN=${F} # Include path if needed
 	_INPUTS[${NDX}]="${FN}"
 	((NDX++))
@@ -539,13 +564,13 @@ if is_mixed_video;then
 		P2_STR+="[v${K}][${K}:a]"
 	done
 
-	CMD="ffmpeg -y ${I_STR} -loglevel 8 -progress ${_LOG_FILE} -filter_complex \"${P1_STR}${P2_STR}concat=n=${#_INPUTS}:${TAG}\" ${MAP}"
+	CMD="ffmpeg -y ${I_STR} -loglevel 8 -progress ${_PROGRESS} -filter_complex \"${P1_STR}${P2_STR}concat=n=${#_INPUTS}:${TAG}\" ${MAP}"
 
 	echo "${CMD}" | sed -e 's/\-i \"/\n\-i \"/g' -e 's/\-loglevel/\n\-loglevel/' -e 's/\-filter/\n\-filter/' -e 's/;/;\n/g' > ${_CMD_FILE}
-	eval "${CMD}" 2>${_ERR_FILE} &
+	eval "${CMD}" >/dev/null 2>${_ERR_FILE} &
 
 	while true;do # Wait for log generation to begin
-		[[ -e ${_LOG_FILE} ]] && break
+		[[ -e ${_PROGRESS} ]] && break
 		sleep .5
 	done
 
@@ -558,10 +583,10 @@ else
 		echo "file $(realpath ${F:q})" >> ${_CFG_DIR}/merge_files
 	done
 
-	CMD="ffmpeg -y -loglevel 8 -progress ${_LOG_FILE} -f concat -safe 0 -i ${_CFG_DIR}/merge_files -c copy ${OUT_FILE_OPT}"
+	CMD="ffmpeg -y -loglevel 8 -progress ${_PROGRESS} -f concat -safe 0 -i ${_CFG_DIR}/merge_files -c copy -movflags +faststart -avoid_negative_ts make_zero ${OUT_FILE_OPT}"
 
 	echo "${CMD}" > ${_CMD_FILE}
-	eval "${CMD}" 2>${_ERR_FILE} &
+	eval "${CMD}" >/dev/null 2>${_ERR_FILE} &
 
 	show_progress noframes
 fi
@@ -571,9 +596,9 @@ if [[ -s ${_ERR_FILE} ]];then # Detect ffmpeg errors
 	/bin/cat ${_CMD_FILE}
 else
 	for F in ${(o)_FLIST};do
-		mv -f ${F} ${_CFG_DIR} # Move originals
+		mv -f ${F} ${_ARCHIVE} # Move originals
 	done
-	echo  "\nBackups of the ${#_FLIST} original files are located in:${WHITE_FG}${_CFG_DIR}${RESET}"
+	echo  "\nBackups of the ${#_FLIST} original files are located in:${WHITE_FG}${_ARCHIVE}${RESET}"
 fi
 
 exit_leave

@@ -1,0 +1,46 @@
+[37mWord/Line Splitting[m
+${(s/:/)TEXT}
+
+Split: $(s/<SEP>/)LINE}
+
+In zsh, the 's' parameter expansion flag splits strings into pieces.
+
+The prefix modifiers '@' and 'A' control how those pieces behave during expansion.
+
+The '@' modifier: Maintain parameter separation
+
+ITEMS=("foo:1" "bar:2")
+
+Without '@' zsh treats the quoted expansion like "zsh", joining the elements 
+with a space (foo:1 bar:2) before splitting on ':'. 
+
+You get:
+
+<foo>
+<1 bar>
+<2>
+
+With '@' each element stays separate across the split, giving:
+
+<foo>
+<1>
+<bar>
+<2>
+
+The 'A' modifier: Always return an array
+
+The prefix 'A' MUST BE PRESENT whenever you rely on [n] ARRAY subscripting.
+
+Split cuts values on <SEP>, but zsh can still collapse a single surviving 
+segment into a plain scalar string. If that happens, then the subscript 
+will return the first character of the result string which is probably not
+what you want. 
+
+Example: ${${(@As/:/)LINE}[1]}
+
+If LINE contains "WORD1:WORD2" then the first element of an array would be 
+returned: 'WORD1'.  However, if LINE only contains "WORD" and does NOT contain <SEP> ':', 
+by default split would return a scalar and the first character of whatever text was in 
+LINE would be returned: 'W'. With the 'A' modifier an array will be returned and the
+[1] subscript will return: 'WORD' as anticipated. Always add the 'A' modifier to the 
+split command if you intended to subscript an array.

@@ -18,6 +18,7 @@ _DOWNLOAD_DIR=~/Downloads/Torrents/Library/Web
 _YT_CFG=~/.local/share/yts
 _YT_DBG_LOG=${_YT_CFG}/yt.dbg.log
 _YT_DLP='/usr/local/bin/yt-dlp'
+_YT_REMUX='/usr/local/bin/yt_remux'
 _YT_URL_LOG=${_YT_CFG}/yt.url.log
 
 _YT_DLP_OPTS+=(
@@ -135,7 +136,7 @@ if [[ ${CMDLINE} == 'true' ]];then
 else
 	EXEC_SRC="script"
 	# Handle optional -c flag passed programmatically from yts
-	if [[ ${1} == '-c' ]]; then
+	if [[ ${1} == '-c' ]];then
 		logit ${_YT_DBG_LOG} "${0:t} GOT COOKIE OPTION"
 		COOKIES=true
 		shift
@@ -155,8 +156,7 @@ URL=${(qqq)URL}
 if [[ ${EXEC_SRC} == 'script' ]];then
 	CMD="${_YT_DLP} ${_YT_DLP_OPTS} ${URL}"
 	eval "setsid ${CMD} &>${LOG}" >/dev/null 2>&1 &
-	echo $! # Return PID
-	exit 0
+	exit_leave
 else
 	CMD="${_YT_DLP} ${_YT_DLP_OPTS} ${URL}"
 	eval "${CMD}"
@@ -164,20 +164,20 @@ fi
 
 logit ${_YT_DBG_LOG} "${0:t} CMD:${CMD}"
 
-FN=$(last_file_downloaded)
-if [[ ${?} -eq 0 ]];then
-	if [[ ${CMDLINE} == 'true' ]];then # CMDLINE processing
-		FN="${${(@s/|/)FN}[1]}"
-		if [[ -n ${FN} ]];then
-			logit ${_YT_DBG_LOG} "${0:t} Cleaning file name:${FN:t}"
-			fsub -y -Y ${FN}
-			FN="${${(@s/|/)$(last_file_downloaded)}[1]}"
-			if [[ -n ${PREPEND} ]];then
-				logit ${_YT_DBG_LOG} "Prepending:${PREPEND} to ${FN:t}"
-				fsub -y -p ${(C)PREPEND} ${FN}
-			fi
-		fi
-	fi
+if [[ ${CMDLINE} == 'true' ]];then # CMDLINE processing
+  FN="${${(@s/|/)$(last_file_downloaded)}[1]}"
+  if [[ -n ${FN} ]];then
+    if [[ -n ${PREPEND} ]];then
+      logit ${_YT_DBG_LOG} "Prepending:${PREPEND} to ${FN:t}"
+      fsub -y -p ${(C)PREPEND} ${FN}
+    else
+      logit ${_YT_DBG_LOG} "${0:t} Cleaning file name:${FN:t}"
+      fsub -y -Y ${FN}
+    fi
+    FN="${${(@s/|/)$(last_file_downloaded)}[1]}"
+    logit ${_YT_DBG_LOG} "${0:t} Analyzing/Remuxing:${FN:t}"
+    ${_YT_REMUX} -q "${FN}"
+  fi
 fi
 
 URL=$(grep -o -E 'http.*' <<<${(qqq)@})

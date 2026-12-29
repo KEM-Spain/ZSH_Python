@@ -16,7 +16,6 @@ MAGENTA_FG="\033[35m"
 CYAN_FG="\033[36m"
 WHITE_FG="\033[37m"
 
-
 # Imports
 [[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
 source ${_LIB_DIR}/LIB_INIT.zsh
@@ -29,7 +28,7 @@ typeset -a FILES
 #Constants
 _TEMPLATES=/usr/local/etc/templates
 _APPEXEC=${_TEMPLATES}/app_exec.template.zsh
-_COLORS=${_TEMPLATES}/color.template.zsh
+_COLORS=${_TEMPLATES}/color_defaults
 _COLS=$(tput cols)
 _CURSOR=${_TEMPLATES}/list_cursor.template.zsh
 _DIR_GROUP=$(id -ng)

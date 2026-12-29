@@ -1,47 +1,111 @@
 #compdef tvi
 
 _tvi() {
-  local -a _TVI_DIRS
-  local -a _SHARE_SUBDIRS
-  local -a _PRIORITY_FILES
-  local _DIR
-  local _MAX_PRIORITY
-  _TVI_DIRS=()
-  _SHARE_SUBDIRS=()
-  _PRIORITY_FILES=()
-  _DIR=""
-  _MAX_PRIORITY=15
+  local -a _STUBS
+  local -a _MATCHED_STUBS
+  local -a _ENTRIES
+  local _CUR
+  local _STUB
+  local _EXACT_STUB
+  local _TARGET_DIR
+  local _PREFIX_DIR
+  local _ITEM
+  _STUBS=()
+  _MATCHED_STUBS=()
+  _ENTRIES=()
+  _CUR=""
+  _STUB=""
+  _EXACT_STUB=""
+  _TARGET_DIR=""
+  _PREFIX_DIR=""
+  _ITEM=""
 
-  _TVI_DIRS=(
-    "${HOME}/.local/share"
-    "${HOME}"
-    "/usr/local/bin"
-    "/usr/local/bin/system"
-    "/usr/local/bin/system/launchers"
-    "/usr/local/lib"
-    "/usr/local/etc"
+  _CUR="${PREFIX}"
+
+  _STUBS=(
+    "${HOME}/.local/share/"
+    "${HOME}/Code/"
+    "${HOME}/"
+    "/usr/local/bin/"
+    "/usr/local/bin/system/"
+    "/usr/local/bin/system/launchers/"
+    "/usr/local/lib/"
+    "/usr/local/etc/"
   )
 
-  if [[ -d "${HOME}/.local/share" ]];then
-    _SHARE_SUBDIRS=( "${HOME}/.local/share"/*(/Nom) )
-  fi
-
-  for _DIR in "${_TVI_DIRS[@]}";do
-    if [[ -d "${_DIR}" ]];then
-      _PRIORITY_FILES+=( "${_DIR}"/*(.Nom) )
+  if [[ "${_CUR}" == */* ]];then
+    _PREFIX_DIR="${_CUR%/*}"
+    while [[ "${_PREFIX_DIR}" == */ ]];do
+      _PREFIX_DIR="${_PREFIX_DIR%/}"
+    done
+    _PREFIX_DIR="${_PREFIX_DIR}/"
+    _TARGET_DIR="${~_PREFIX_DIR}"
+    while [[ "${_TARGET_DIR}" == */ && "${_TARGET_DIR}" != "/" ]];do
+      _TARGET_DIR="${_TARGET_DIR%/}"
+    done
+    if [[ -d "${_TARGET_DIR}" ]];then
+      for _ITEM in "${_TARGET_DIR}"/*(N);do
+        if [[ -d "${_ITEM}" ]];then
+          _ENTRIES+=( "${_PREFIX_DIR}${_ITEM:t}/" )
+        else
+          _ENTRIES+=( "${_PREFIX_DIR}${_ITEM:t}" )
+        fi
+      done
+      if (( ${#_ENTRIES[@]} > 0 ));then
+        compstate[insert]=menu
+        compadd -V tvi-entries -Q -S '' -- "${_ENTRIES[@]}"
+        return
+      fi
     fi
-  done
-
-  if (( ${#_PRIORITY_FILES[@]} > _MAX_PRIORITY ));then
-    _PRIORITY_FILES=( "${_PRIORITY_FILES[@]:0:${_MAX_PRIORITY}}" )
+    _files
+    return
   fi
 
-  if (( ${#_SHARE_SUBDIRS[@]} > 0 ));then
-    compadd -V tvi-share-dirs -S '/' -q -f -- "${_SHARE_SUBDIRS[@]}"
+  if [[ -z "${_CUR}" ]];then
+    _MATCHED_STUBS=( "${_STUBS[@]}" )
+  else
+    for _STUB in "${_STUBS[@]}";do
+      if [[ "${_CUR}" == "${_STUB}" ]];then
+        _EXACT_STUB="${_STUB}"
+      elif [[ "${_STUB}" == "${_CUR}"* ]];then
+        _MATCHED_STUBS+=( "${_STUB}" )
+      fi
+    done
   fi
 
-  if (( ${#_PRIORITY_FILES[@]} > 0 ));then
-    compadd -V tvi-priority-files -f -- "${_PRIORITY_FILES[@]}"
+  if [[ -n "${_EXACT_STUB}" && ${#_MATCHED_STUBS[@]} -eq 0 ]];then
+    _PREFIX_DIR="${_EXACT_STUB}"
+    while [[ "${_PREFIX_DIR}" == */ ]];do
+      _PREFIX_DIR="${_PREFIX_DIR%/}"
+    done
+    _PREFIX_DIR="${_PREFIX_DIR}/"
+    _TARGET_DIR="${~_PREFIX_DIR}"
+    while [[ "${_TARGET_DIR}" == */ && "${_TARGET_DIR}" != "/" ]];do
+      _TARGET_DIR="${_TARGET_DIR%/}"
+    done
+    if [[ -d "${_TARGET_DIR}" ]];then
+      for _ITEM in "${_TARGET_DIR}"/*(N);do
+        if [[ -d "${_ITEM}" ]];then
+          _ENTRIES+=( "${_PREFIX_DIR}${_ITEM:t}/" )
+        else
+          _ENTRIES+=( "${_PREFIX_DIR}${_ITEM:t}" )
+        fi
+      done
+      if (( ${#_ENTRIES[@]} > 0 ));then
+        compstate[insert]=menu
+        compadd -V tvi-entries -Q -S '' -- "${_ENTRIES[@]}"
+        return
+      fi
+    fi
+  fi
+
+  if (( ${#_MATCHED_STUBS[@]} > 0 ));then
+    if [[ -n "${_EXACT_STUB}" ]];then
+      _MATCHED_STUBS=( "${_EXACT_STUB}" "${_MATCHED_STUBS[@]}" )
+    fi
+    compstate[insert]=menu
+    compadd -V tvi-stubs -Q -S '' -- "${_MATCHED_STUBS[@]}"
+    return
   fi
 
   _files

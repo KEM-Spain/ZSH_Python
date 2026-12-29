@@ -1,0 +1,376 @@
+#!/usr/bin/zsh
+
+# Imports
+[[ -z ${ZSH_LIB_DIR} ]] && _LIB_DIR=/usr/local/lib || _LIB_DIR=${ZSH_LIB_DIR}
+source ${_LIB_DIR}/LIB_INIT.zsh
+_DEPS+=()
+source ${_LIB_DIR}/LIB_DEPS.zsh
+
+# Constants
+_YT_CFG=~/.local/share/yts
+_YT_DBG_LOG=${_YT_CFG}/yt.dbg.log
+
+# Globals
+typeset -a g_OPTIONS=()
+typeset g_OPTION=''
+typeset g_DESC=''
+
+# Functions
+inspect_for_remux () {
+	local TARGET_FILE=${1}
+	local LINE=''
+	local KEY=''
+	local VAL=''
+	local -a REASONS=()
+	local -A VINFO=()
+	local -A AINFO=()
+	local VCODEC=''
+	local VPROFILE=''
+	local ACODEC=''
+	local ACTION='SKIP'
+	local WIDTH=0
+	local HEIGHT=0
+	local LEVEL=0
+	local REFS=0
+	local SRATE=0
+	local CHANNELS=0
+
+	if [[ -z ${TARGET_FILE} || ! -f ${TARGET_FILE} ]];then
+		echo "ERROR|MISSING_FILE|${TARGET_FILE}" >&2
+		return 2
+	fi
+
+	if ! command -v ffprobe >/dev/null 2>&1;then
+		echo "ERROR|NO_FFPROBE|${TARGET_FILE}" >&2
+		return 2
+	fi
+
+	while IFS= read -r LINE;do
+		KEY=${LINE%%=*}
+		VAL=${LINE#*=}
+		[[ -n ${KEY} ]] && VINFO[${KEY}]=${VAL}
+	done < <(ffprobe -v error -select_streams v:0 \
+		-show_entries stream=codec_name,profile,level,refs,width,height \
+		-of default=noprint_wrappers=1 "${TARGET_FILE}" 2>/dev/null)
+
+	while IFS= read -r LINE;do
+		KEY=${LINE%%=*}
+		VAL=${LINE#*=}
+		[[ -n ${KEY} ]] && AINFO[${KEY}]=${VAL}
+	done < <(ffprobe -v error -select_streams a:0 \
+		-show_entries stream=codec_name,sample_rate,channels \
+		-of default=noprint_wrappers=1 "${TARGET_FILE}" 2>/dev/null)
+
+	if [[ ${#VINFO[@]} -eq 0 && ${#AINFO[@]} -eq 0 ]];then
+		echo "ERROR|PROBE_FAILED|${TARGET_FILE}" >&2
+		return 2
+	fi
+
+	VCODEC=${VINFO[codec_name]:-''}
+	VPROFILE=${VINFO[profile]:-''}
+	LEVEL=${VINFO[level]:-0}
+	REFS=${VINFO[refs]:-0}
+	WIDTH=${VINFO[width]:-0}
+	HEIGHT=${VINFO[height]:-0}
+
+	ACODEC=${AINFO[codec_name]:-''}
+	SRATE=${AINFO[sample_rate]:-0}
+	CHANNELS=${AINFO[channels]:-0}
+
+	[[ ${LEVEL} =~ '^[0-9]+$' ]] || LEVEL=0
+	[[ ${REFS} =~ '^[0-9]+$' ]] || REFS=0
+	[[ ${WIDTH} =~ '^[0-9]+$' ]] || WIDTH=0
+	[[ ${HEIGHT} =~ '^[0-9]+$' ]] || HEIGHT=0
+	[[ ${SRATE} =~ '^[0-9]+$' ]] || SRATE=0
+	[[ ${CHANNELS} =~ '^[0-9]+$' ]] || CHANNELS=0
+
+	if [[ ${VCODEC} == 'h264' && ( ${HEIGHT} -ge 1080 || ${WIDTH} -ge 1920 ) ]];then
+		REASONS+=("HI_RES_H264:${WIDTH}x${HEIGHT}")
+		ACTION='REMUX_CHECK'
+
+		if [[ ${VPROFILE} == 'High' && ( ${LEVEL} -ge 41 || ${REFS} -gt 4 ) ]];then
+			REASONS+=("H264_COMPLEXITY:L${LEVEL}/R${REFS}")
+		fi
+
+		if [[ ${ACODEC} == 'dts' || ${ACODEC} == 'truehd' ]];then
+			REASONS+=("AUDIO_UNSUPPORTED:${ACODEC}")
+			ACTION='AUDIO_AC3'
+		elif [[ ${SRATE} -ne 0 && ${SRATE} -ne 48000 ]];then
+			REASONS+=("AUDIO_SRATE:${SRATE}")
+			ACTION='AUDIO_AC3'
+		fi
+	fi
+
+	if [[ ${ACTION} == 'SKIP' ]];then
+		echo "OK|${VCODEC}:${WIDTH}x${HEIGHT}|${ACODEC}:${SRATE}Hz:${CHANNELS}ch"
+		return 1
+	fi
+
+	echo "${ACTION}|${(j:,:)REASONS}|${VCODEC}:${WIDTH}x${HEIGHT}|${ACODEC}:${SRATE}Hz:${CHANNELS}ch"
+	return 0
+}
+
+apply_remux () {
+	local TARGET_FILE=${1}
+	local REMUX_STATUS=${2}
+	local SHOW_PROGRESS=${3:-false}
+	local -a FFMPEG_CMD=()
+	local ACTION=''
+	local TMP_FILE=''
+	local BACKUP_FILE=''
+	local DUR_SEC=''
+	local DUR_CHECK=''
+	local ACH_CHECK=''
+	local LINE=''
+	local KEY=''
+	local VAL=''
+	local FRAC=''
+	local INT_PART=''
+	local -i PAD=0
+	local -i DUR_US=0
+	local -i OUT_US=0
+	local -i PCT=0
+	local -i LAST_PCT=-1
+	local -i FFMPEG_RC=0
+
+	ACTION="${${(@s/|/)REMUX_STATUS}[1]}"
+
+	case ${ACTION} in
+		AUDIO_AC3|REMUX_CHECK) ;;
+		*)
+			echo "${TARGET_FILE}"
+			return 1
+			;;
+	esac
+
+	if [[ -z ${TARGET_FILE} || ! -f ${TARGET_FILE} ]];then
+		logit ${_YT_DBG_LOG} "${0:t} Remux skip: missing file ${TARGET_FILE}"
+		print -u2 "ERROR|MISSING_FILE|${TARGET_FILE}"
+		return 2
+	fi
+
+	if ! command -v ffmpeg >/dev/null 2>&1;then
+		logit ${_YT_DBG_LOG} "${0:t} Remux skip: ffmpeg not found"
+		print -u2 "ERROR|NO_FFMPEG|${TARGET_FILE}"
+		return 2
+	fi
+
+	TMP_FILE="${TARGET_FILE:r}.remux_tmp.${TARGET_FILE:e}"
+	BACKUP_FILE="${TARGET_FILE:r}.orig.${TARGET_FILE:e}"
+
+	if command -v ffprobe >/dev/null 2>&1;then
+		DUR_SEC=$(ffprobe -v error -show_entries format=duration \
+			-of default=noprint_wrappers=1:nokey=1 "${TARGET_FILE}" 2>/dev/null)
+		if [[ ${DUR_SEC} =~ '^[0-9]+(\.[0-9]+)?$' ]];then
+			FRAC=${DUR_SEC#*.}
+			[[ ${DUR_SEC} == *.* ]] || FRAC=''
+			PAD=$(( 6 - ${#FRAC} ))
+			INT_PART=${DUR_SEC%%.*}
+			[[ ${PAD} -lt 0 ]] && FRAC=${FRAC[1,6]} && PAD=0
+			DUR_US=$(( INT_PART * 1000000 + ${FRAC:-0} * (10 ** PAD) ))
+		fi
+	fi
+
+	FFMPEG_CMD=(
+		ffmpeg -y -hide_banner -loglevel error -nostats -progress pipe:1
+		-err_detect ignore_err
+		-fflags +genpts+igndts+discardcorrupt
+		-i "${TARGET_FILE}"
+		-map '0:v:0' -map '0:a:0?'
+		-af 'aresample=async=1:first_pts=0:min_hard_comp=0.100:max_soft_comp=1000000'
+		-c:v copy -c:a ac3 -ac 2 -ar 48000 -b:a 192k
+		-avoid_negative_ts make_zero
+		-max_interleave_delta 0
+		-max_muxing_queue_size 1024
+		-movflags +faststart
+		"${TMP_FILE}"
+	)
+
+	logit ${_YT_DBG_LOG} "${0:t} Running radical ${ACTION} on ${TARGET_FILE:t}"
+
+	if [[ ${SHOW_PROGRESS} == 'true' ]];then
+		while IFS= read -r LINE;do
+			KEY=${LINE%%=*}
+			VAL=${LINE#*=}
+			if [[ ${KEY} == 'out_time_us' && ${VAL} =~ '^[0-9]+$' ]];then
+				OUT_US=${VAL}
+				if [[ ${DUR_US} -gt 0 ]];then
+					PCT=$(( OUT_US * 100 / DUR_US ))
+					(( PCT > 100 )) && PCT=100
+					if [[ ${PCT} -ne ${LAST_PCT} ]];then
+						LAST_PCT=${PCT}
+						print -u2 -n -- "\rremuxing ${TARGET_FILE:t} (${ACTION}): ${PCT}%"
+					fi
+				else
+					print -u2 -n -- "\rremuxing ${TARGET_FILE:t} (${ACTION}): $(( OUT_US / 1000000 ))s"
+				fi
+			elif [[ ${KEY} == 'progress' && ${VAL} == 'end' ]];then
+				print -u2 -- "\rremuxing ${TARGET_FILE:t} (${ACTION}): 100%"
+			fi
+		done < <("${FFMPEG_CMD[@]}")
+		FFMPEG_RC=${?}
+	else
+		"${FFMPEG_CMD[@]}" >/dev/null
+		FFMPEG_RC=${?}
+	fi
+
+	if [[ ${FFMPEG_RC} -ne 0 || ! -s ${TMP_FILE} ]];then
+		logit ${_YT_DBG_LOG} "${0:t} Remux failed for ${TARGET_FILE:t}"
+		print -u2 "ERROR|FFMPEG_FAILED|${TARGET_FILE:t}"
+		rm -f -- "${TMP_FILE}"
+		return 1
+	fi
+
+	DUR_CHECK=$(ffprobe -v error -show_entries format=duration \
+		-of default=noprint_wrappers=1:nokey=1 "${TMP_FILE}" 2>/dev/null)
+	ACH_CHECK=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
+		-of default=noprint_wrappers=1:nokey=1 "${TMP_FILE}" 2>/dev/null)
+
+	if [[ -z ${DUR_CHECK} || ${DUR_CHECK} == 'N/A' || -z ${ACH_CHECK} ]];then
+		logit ${_YT_DBG_LOG} "${0:t} Remux sanity check failed for ${TARGET_FILE:t}"
+		print -u2 "ERROR|SANITY_CHECK_FAILED|${TARGET_FILE:t}"
+		rm -f -- "${TMP_FILE}"
+		return 1
+	fi
+
+	mv -f -- "${TARGET_FILE}" "${BACKUP_FILE}" || return 1
+	if mv -f -- "${TMP_FILE}" "${TARGET_FILE}";then
+		rm -f -- "${BACKUP_FILE}"
+		logit ${_YT_DBG_LOG} "${0:t} Remux replaced original file:${TARGET_FILE:t}"
+		echo "${TARGET_FILE}"
+		return 0
+	fi
+
+	mv -f -- "${BACKUP_FILE}" "${TARGET_FILE}"
+	rm -f -- "${TMP_FILE}"
+	print -u2 "ERROR|SWAP_FAILED|${TARGET_FILE:t}"
+	return 1
+}
+
+#--Begin GetOpts--
+read -r -d '' g_DESC<<EOF
+Remux audio in video file for smart tv compatibility
+EOF
+
+parse_opts () {
+	local OPTS=${@}
+	local -a OPTSTR
+	local LETTER_OPT
+	local O
+
+	for O in {1..${#OPTS}};do
+		[[ ${OPTS[${O}]} =~ '[A-Za-z]' ]] && LETTER_OPT=${OPTS[${O}]}
+		[[ ${O} -eq 1 && ${OPTS[${O}]} == ":" ]] && continue
+		[[ ${O} -gt 1 && ${OPTS[${O}]} == ":" ]] && OPTSTR+=$(opt_type ${LETTER_OPT}) && continue
+		OPTSTR+="-${OPTS[${O}]}"
+	done
+	echo ${OPTSTR}
+}
+
+opt_exists () {
+	local OPT=${1}
+	[[ $(( $g_OPTIONS[(Ie)${OPT}] )) -ne 0 ]] && return 0 || return 1
+}
+
+opt_type () {
+	local OPT=${1}
+	case ${OPT} in
+		d) echo "<DIR>";;
+		f) echo "<FILE>";;
+		t) echo "<FILE_TYPE>";;
+	esac
+}
+
+usage () {
+	local -a PENDING_MSGS=(${@})
+	local OPTS=$(parse_opts ${OPTSTR})
+
+	[[ ${_SMCUP} == 'true' ]] && do_rmcup
+
+	tabs 5
+	(
+	echo -e "\n${WHITE_FG}\nUsage${RESET}: ${_SCRIPT} ${WHITE_FG}[${RESET}${OPTS}${WHITE_FG}]${RESET} $(opt_type f)\n"
+	echo -e "${WHITE_FG}-H${RESET} help"
+	echo -e "${WHITE_FG}-D${RESET} debug (repeats increase level)"
+	echo -e "${WHITE_FG}-n${RESET} dry run"
+	echo -e "${WHITE_FG}-q${RESET} quiet"
+	echo -e "\n${WHITE_FG}Desc${RESET}:${g_DESC}"
+	) >&2
+
+	exit_leave $(err_msg_exit ${PENDING_MSGS})
+}
+
+OPTSTR=":HDnq"
+OPTIND=0
+
+DRY_RUN=false
+QUIET=false
+
+while getopts ${OPTSTR} g_OPTION;do
+	case ${g_OPTION} in
+     H) usage;;
+     D) dbg_set_level;;
+     n) DRY_RUN=true;;
+     q) QUIET=true;;
+     :) print -u2 "${BOLD}${RED_FG}${_SCRIPT}${RESET}: option: -${OPTARG} requires an argument"; usage;;
+    \?) print -u2 "${BOLD}${RED_FG}${_SCRIPT}${RESET}: ${BOLD}${RED_FG}Unknown option${RESET} -${OPTARG}"; usage;;
+	esac
+	[[ ${g_OPTION} != 'D' ]] && g_OPTIONS+=${g_OPTION}
+done
+shift $(( OPTIND - 1 ))
+#--End GetOpts--
+
+# Execution
+typeset TARGET=''
+typeset REMUX_STATUS=''
+typeset REMUXED_FN=''
+typeset SHOW_PROGRESS='false'
+typeset -i RC=0
+typeset -i T_START=${EPOCHSECONDS}
+typeset -i ELAPSED=0
+
+[[ ${#} -ne 1 ]] && usage
+
+TARGET=${1}
+[[ ! -e ${TARGET} ]] && exit_leave $(err_msg_exit "File not found:${TARGET}")
+
+REMUX_STATUS=$(inspect_for_remux "${TARGET}")
+RC=${?}
+set_exit_value ${RC}
+logit ${_YT_DBG_LOG} "${0:t} Remux check:${TARGET:t} -> ${REMUX_STATUS} RC:${RC}"
+
+if [[ ${RC} -eq 2 ]];then
+	[[ ${QUIET} == 'false' ]] && exit_leave $(err_msg_exit "remux probe/check failed (${REMUX_STATUS:-ERROR}) [log: ${_YT_DBG_LOG:t}] RC:${RC}")
+  logit ${_YT_DBG_LOG} "${0:t} Remux probe check failed"
+	exit_leave
+fi
+
+if [[ ${RC} -ne 0 ]];then
+	[[ ${QUIET} == 'false' ]] && exit_leave $(err_msg_exit I "remux not required (${REMUX_STATUS}) for ${TARGET:t} RC:${RC}")
+  logit ${_YT_DBG_LOG} "${0:t} Remux not required"
+	exit_leave
+fi
+
+if [[ ${DRY_RUN} == 'true' ]];then
+	set_exit_value 0
+	[[ ${QUIET} == 'false' ]] && exit_leave "remux required (dry-run: ${REMUX_STATUS}) for ${TARGET:t} RC:0"
+  logit ${_YT_DBG_LOG} "${0:t} Remux required (dry-run)"
+	exit_leave
+fi
+
+[[ ${QUIET} == 'false' && -t 2 ]] && SHOW_PROGRESS='true'
+REMUXED_FN=$(apply_remux "${TARGET}" "${REMUX_STATUS}" "${SHOW_PROGRESS}")
+RC=${?}
+ELAPSED=$(( EPOCHSECONDS - T_START ))
+set_exit_value ${RC}
+
+if [[ ${RC} -eq 0 && -n ${REMUXED_FN} ]];then
+	logit ${_YT_DBG_LOG} "${0:t} Remux applied:${TARGET:t} -> ${REMUX_STATUS} (${ELAPSED}s) RC:${RC}"
+	[[ ${QUIET} == 'false' ]] && exit_leave "remuxed (${REMUX_STATUS}) in ${ELAPSED}s: ${REMUXED_FN} RC:${RC}"
+	exit_leave
+fi
+
+logit ${_YT_DBG_LOG} "${0:t} Remux failed:${TARGET:t} -> ${REMUX_STATUS} (${ELAPSED}s) RC:${RC}"
+[[ ${QUIET} == 'false' ]] && exit_leave $(err_msg_exit "remux failed for ${TARGET} after ${ELAPSED}s [log: ${_YT_DBG_LOG:t}] RC:${RC}")
+
+exit_leave

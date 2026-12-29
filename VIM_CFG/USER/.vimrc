@@ -1,5 +1,7 @@
 if !has("gui_running")
 	let mapleader = ","
+	" Disable vim-polyglot's zsh syntax so /usr/share/vim/vim91/syntax/zsh.vim and after/syntax/zsh.vim win
+  " let g:polyglot_disabled = ['zsh']
 	" rainbow brackets settings
 	let g:rainbow_active = 1
 	let g:rainbow_guifgs = ['RoyalBlue3', 'DarkOrange3', 'DarkOrchid3', 'FireBrick']
@@ -177,7 +179,7 @@ if !has("gui_running")
 	set modeline "process embedded modelines
 	set nocompatible "We're running Vim, not Vi!
 	set nu "show numbers
-	set shiftwidth=4 "When auto-indenting, indent by this much.
+	set shiftwidth=2 "Match Tab Settings above (was 4).
 	set showcmd "show typed commands
 	set showmode
 	set statusline=%<%f\ (%{&encoding})\ %h%m%r%=%-14.(%l,%c%V%)\ %P
@@ -185,8 +187,8 @@ if !has("gui_running")
 	set t_Co=256 "color numbers
 	set tags=~/.vim/mytags/framework
 	set undodir=~/.vim/undo
-	set undofile 
-	set viminfo='500,f1,<500,:100,/100 
+	set undofile
+	set viminfo='500,f1,<500,:100,/100
 	set whichwrap+=<,>,[,] "where to wrap long lines
 	set wmh=0 "minimum window height
 	set background=dark
