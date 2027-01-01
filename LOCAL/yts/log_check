@@ -98,7 +98,7 @@ fi
  
 if [[ ${#LOG_NOT_DIR} -ne 0 ]];then
 	for L in ${LOG_NOT_DIR};do
-		LOG_ROWS+=$(grep ${L} ${_DOWNLOAD_LOG})
+		LOG_ROWS+=$(grep "${L}" ${_DOWNLOAD_LOG})
 	done
 	echo "\nDownload Log contains ${WHITE_FG}${#LOG_NOT_DIR}${RESET} $(str_pluralize inode ${#LOG_NOT_DIR}) ${ITALIC}${RED_FG}not${RESET} in directory"
 	NDX=0

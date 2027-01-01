@@ -26,34 +26,33 @@ RED_ON_WHITE="\033[0m\033[0;1;31;107m"
 WHITE_ON_GREY="\033[0m\033[0;1;37;100m"
 YELLOW_ON_GREY="\033[0m\033[0;1;33;100m"
 
+# Constants
+_YTS_CFG_DIR=~/.local/share/yts
+_LOG_FILE="${_YTS_CFG_DIR}/${1}"
+
 # Execution
+clear
 if [[ ${#} -eq 0 ]];then
-    echo "Missing argument:<LOG_FILE>"
+    echo "Missing argument:<_LOG_FILE>"
     exit
 fi
 
-# Path to your log file (update as needed)
-_YTS_CFG_DIR=~/.local/share/yts
-LOG_FILE="${_YTS_CFG_DIR}/${1}"
-
-if [[ ! -f "$LOG_FILE" ]]; then
-    print "Error: Log file '$LOG_FILE' not found." >&2
+if [[ ! -f "${_LOG_FILE}" ]]; then
+    print "Error: Log file '${_LOG_FILE}' not found." >&2
     exit 1
 fi
 
-# Calculate the cutoff epoch timestamp for 7 days ago
-# Using GNU date (standard on Ubuntu)
+# Calculate the cutoff epoch timestamp for 7 days ago using GNU date (standard on Ubuntu)
 CUTOFF_EPOCH=$(date -d "7 days ago" +%s)
-
 TEMP_FILE=$(mktemp)
 
 # Read the log file line by line
-NDX=0
-FILE_LINES=$(wc -l < ${LOG_FILE})
+FILE_LINES=$(wc -l < ${_LOG_FILE})
 
-clear
-echo "Processing:${LOG_FILE}" >&2
+echo "Processing:${_LOG_FILE}" >&2
 echo "Eliminating lines older than: $(date -d @1790070778)" >&2
+
+NDX=0
 while IFS= read -r LINE; do
     ((NDX++))
 		tput cup 3 0; printf "\rProcessing line ${WHITE_FG}%d${RESET} of ${WHITE_FG}%d${RESET} lines ${WHITE_FG}%%${BOLD}${GREEN_FG}%.2f${RESET}" ${NDX} ${FILE_LINES} $(( NDX * 100. / ${FILE_LINES} )) >&2
@@ -62,18 +61,18 @@ while IFS= read -r LINE; do
     log_date="${LINE[1,10]}"
 
     # Validate date format roughly, then convert to epoch for comparison
-    if [[ "$log_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-        log_epoch=$(date -d "$log_date" +%s 2>/dev/null)
+    if [[ "${log_date}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        log_epoch=$(date -d "${log_date}" +%s 2>/dev/null)
 
         # If date conversion succeeded and it's within the last 7 days, keep it
-        if [[ -n "$log_epoch" ]] && (( log_epoch >= CUTOFF_EPOCH )); then
-            print -- "$LINE" >> "$TEMP_FILE"
+        if [[ -n "${log_epoch}" ]] && (( log_epoch >= CUTOFF_EPOCH )); then
+            print -- "${LINE}" >> "${TEMP_FILE}"
         fi
     else
         # Optional: Keep malformed lines or skip them (currently keeping them safe)
-        print -- "$LINE" >> "$TEMP_FILE.rejects"
+        print -- "${LINE}" >> "${TEMP_FILE}.rejects"
     fi
-done < "$LOG_FILE"
+done < "${_LOG_FILE}"
 
 if [[ -f ${TEMP_FILE}.rejects ]];then
     FILE_LINES=$(wc -l < ${TEMP_FILE}.rejects)
@@ -81,10 +80,9 @@ if [[ -f ${TEMP_FILE}.rejects ]];then
 fi
 
 # Replace the original log file with the filtered temporary file
-
 FILE_LINES=$(wc -l < ${TEMP_FILE})
 
-QUERY="Reduce ${LOG_FILE} to ${WHITE_FG}${FILE_LINES}${RESET} lines"
+QUERY="Reduce ${_LOG_FILE} to ${WHITE_FG}${FILE_LINES}${RESET} lines"
 echo -n "\n${QUERY}: (y/n)?"
 read -sq RESPONSE
 if [[ ${RESPONSE} != "y" ]];then
@@ -92,5 +90,6 @@ if [[ ${RESPONSE} != "y" ]];then
 	echo "${RED_FG}Operation cancelled${RESET}" && exit 1
 fi
 echo
-mv "$TEMP_FILE" "$LOG_FILE"
-print "Log cleanup complete. Retained entries from the last 7 days in $LOG_FILE."
+
+mv "${TEMP_FILE}" "${_LOG_FILE}"
+print "Log cleanup complete. Retained entries from the last 7 days in ${_LOG_FILE}."

@@ -164,6 +164,7 @@ OPTSTR=":HDEd"
 DIRS=false
 NOEXEC=false
 OPTIND=0
+
 while getopts ${OPTSTR} OPTION;do
 	case ${OPTION} in
      H) usage;;

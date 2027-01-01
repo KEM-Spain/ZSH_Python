@@ -175,7 +175,7 @@ if [[ ${CMDLINE} == 'true' ]];then # CMDLINE processing
       fsub -y -Y ${FN}
     fi
     FN="${${(@s/|/)$(last_file_downloaded)}[1]}"
-    logit ${_YT_DBG_LOG} "${0:t} Analyzing/Remuxing:${FN:t}"
+    logit ${_YT_DBG_LOG} "${0:t} Analyzing for possible remux:${FN:t}"
     ${_YT_REMUX} -q "${FN}"
   fi
 fi

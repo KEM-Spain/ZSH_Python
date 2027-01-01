@@ -220,8 +220,8 @@ ${E_WHITE_FG}Associative Arrays (Hashes)${E_RESET}
 
   # Reverse lookup (value -> key)
   \${(k)ARRAY[(r)\${VALUE}]}
-  for value ("\${(@u)hash}")
-    print -r "keys for '\$value': \${(@k)hash[(Re)\$value]}"
+  for K ("\${(@u)hash}")
+    print -r "keys for '\${K}': \${(@k)hash[(Re)\${K}]}"
 
   # Reverse keys <=> values
   keys=( "\${(@k)hash}" ); values=( "\${(@v)hash}" )
@@ -756,8 +756,8 @@ ${E_WHITE_FG}Footnotes:${E_RESET}
     # Reverse lookup (value -> key)
     typeset -A ARRAY=(apple one pear two orange three)
     \${(k)ARRAY[(r)\${VALUE}]}
-    for value ("\${(@u)ARRAY}")
-      print -r "keys for '\$value': \${(@k)ARRAY[(Re)\$value]}"
+    for K ("\${(@u)ARRAY}")
+      print -r "keys for '\${K}': \${(@k)ARRAY[(Re)\${K}]}"
 
     Output:
     keys for 'one': apple

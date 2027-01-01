@@ -1271,14 +1271,15 @@ log_find () {
 		LINE_NUM=''
 
 		LIST_TITLE=$(get_field title ${R})
+    LIST_TITLE=$(str_trim ${LIST_TITLE[1,50]})
 		LIST_AU=$(get_field author ${R})
 		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//')
 
-		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "LIST_NDX:${R} LIST_TITLE:${LIST_TITLE} LIST_AU:${LIST_AU} LIST_TM:${LIST_TM}"
+		[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "LIST_NDX:${R} LIST_TITLE:${LIST_TITLE}, LIST_AU:${LIST_AU}, LIST_TM:${LIST_TM}"
 
-		if [[ -n ${LIST_TITLE[1,50]} ]];then
-			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "Attempting TITLE match on:${LIST_TITLE[1,50]}"
-			LOG_TITLE=$(grep -F -n -m1 -i -- ${LIST_TITLE[1,50]} ${_YTS_DOWNLOAD_LOG})
+		if [[ -n ${LIST_TITLE} ]];then
+			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "Attempting TITLE match on:${LIST_TITLE}"
+      LOG_TITLE=$(grep -F -n -m1 -i -- "${LIST_TITLE}" ${_YTS_DOWNLOAD_LOG})
 			if [[ ${?} -eq 0 ]];then
 				LINE_NUM="${${(@s/:/)LOG_TITLE}[1]}"
 				LOG_LINE=$(sed -n "${LINE_NUM}p" ${_YTS_DOWNLOAD_LOG})
@@ -1302,13 +1303,13 @@ log_find () {
 					fi
 				else
 					[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "Failed to confirm download: LOG_TM:${LOG_TM} LOG_AU:${LOG_AU}"
+			    logit ${_YT_DBG_LOG} "${0}: Failed to identify download: LOG_TM:${LOG_TM} LOG_AU:${LOG_AU}"
 				fi
 			else
-				[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "grep failed title match"
+        [[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "grep failed:grep -F -n -m1 -i -- ${LIST_TITLE}"
 			fi
 		else
 			[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "Skipped title search - blank title"
-			logit ${_YT_DBG_LOG} "${0}: Skipped title search - blank title"
 		fi
 	done
 }
@@ -1330,7 +1331,7 @@ log_to_file () {
 	for ((R=${TOP}; R <= ${BOT}; R++));do
 		LIST_AU=$(get_field author ${R})
 		LIST_TM=$(sed -E 's/^.*ago\s+(.*)\)/\1/' <<<$(get_field agetime ${R}) | tr -d '[()]' | sed 's/undefined//')
-		LINE=$(grep -i ${LIST_AU} ${_YTS_DOWNLOAD_LOG} 2>/dev/null | grep ${LIST_TM} 2>/dev/null)
+		LINE=$(grep -i "${LIST_AU}" ${_YTS_DOWNLOAD_LOG} 2>/dev/null | grep "${LIST_TM}" 2>/dev/null)
 		if [[ -n ${LINE} ]];then 
 			FN="${${(@s/|/)LINE}[3]}"
 			[[ -e ${_DOWNLOAD_DIR}/${FN} ]] && break
@@ -1367,7 +1368,7 @@ log_update () {
 			FN_HIT=$(find ${_DOWNLOAD_DIR} -maxdepth 1 -inum ${INODE})
 			if [[ -n ${FN_HIT} ]];then
 				HAS_NEW_LOG=true
-				LOG_LINE=$(grep -m1 ${INODE} ${_YTS_DOWNLOAD_LOG} 2>/dev/null)
+				LOG_LINE=$(grep -m1 "${INODE}" ${_YTS_DOWNLOAD_LOG} 2>/dev/null)
 				[[ ${?} -eq 0 ]] && echo ${LOG_LINE} >> ${NEW_LOG} || logit ${_YT_DBG_LOG} "${0}: ERROR Log line for:${INODE} not found"
 			else
 				logit ${_YT_DBG_LOG} "${0}: Skipping expired inode:${INODE}"
@@ -1424,7 +1425,7 @@ _parse_rumble () {
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: $(dbg_arglist ${@})"
 
 	{
-	CMD="wget ${_WGET_OPTS} -q -O - "${(qqq)QRY}" | pup '[type="application/json"]' | grep -vw script | jq | sed -e 's/,$//' -e 's/|/#/g'"
+	CMD="wget ${_WGET_OPTS} -q -O - "${(qqq)QRY}" | pup '[type="application/json"]' | grep -vw 'script' | jq | sed -e 's/,$//' -e 's/|/#/g'"
 	LIST=("${(f)$(eval ${CMD})}")
 	} 2>/dev/null
 
@@ -1534,14 +1535,15 @@ _parse_rumble_duration () {
 post_process () {
 	local AUTHOR=${1}
 	local -a LIST=()
+	local -a PART_FILES=()
 	local -a PIDS=()
-	local -a TEMP_FILES=()
+	local -i NDX=0
 	local FN=''
 	local LF=''
 	local MSG="Post Processing"
 	local NEW_FN=''
 	local REMUX_FN=''
-	local -i NDX=0
+	local -i RC=0
 	local F=''
 	local K=''
 
@@ -1560,8 +1562,8 @@ post_process () {
 
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${functrace[1]} called ${0}:${LINENO}: Removing any temp.mp4 files"
 
-	TEMP_FILES=("${(f)$(find /tmp -name '*part' 2>/dev/null)}")
-	for F in ${TEMP_FILES};do
+	PART_FILES=("${(f)$(find /tmp -name '*part' 2>/dev/null)}")
+	for F in ${PART_FILES};do
 		/bin/rm -f ${F} >/dev/null 2>&1
 		[[ ${?} -eq 0 ]] && logit ${_YT_DBG_LOG} "${0}: Deleted ${F}"
 	done
@@ -1575,15 +1577,28 @@ post_process () {
 	LF=$(last_file_downloaded)
 	FN="${${(@s/|/)LF}[1]}"
 	if [[ -n ${FN} ]];then
-    MSG="Analyzing audio for Samsung compatibility"
+		MSG="Analyzing audio for Samsung compatibility"
 		logit ${_YT_DBG_LOG} "${0}: ${MSG}"
-	  msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
+		msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
 		REMUX_FN=$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
-		if [[ ${?} -eq 0 && -n ${REMUX_FN} ]];then
-      MSG="Video remux completed"
-	    msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
-		  logit ${_YT_DBG_LOG} "${0}: ${MSG}"
-		fi
+		RC=${?}
+		case ${RC} in
+			0)
+				MSG="Video remux completed"
+				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
+				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
+				;;
+			2)
+				MSG="No remux required"
+				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
+				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
+				;;
+			*)
+				MSG="yt_remux had errors:${RC}"
+				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<r>${MSG}<N>"
+				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
+				;;
+		esac
 	fi
 }
 
@@ -1950,8 +1965,9 @@ usage () {
 	exit_leave $(err_msg_exit ${PENDING_MSGS})
 }
 
-OPTSTR=":HDRT:Va:f:w:"
+typeset -a OPTIONS=()
 OPTIND=0
+OPTION=''
 
 HELP_OPT=false
 SEARCHTERM=''
@@ -1961,6 +1977,8 @@ FILTER_OPT=''
 QTYPE_OPT=''
 RANGE_OPT=''
 WEB_OPT=''
+
+OPTSTR=":HDRT:Va:f:w:"
 
 while getopts ${OPTSTR} OPTION;do
 	case $OPTION in

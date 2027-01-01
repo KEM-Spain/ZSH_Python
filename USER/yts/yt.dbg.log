@@ -1,82 +1,154 @@
-2026-12-29_09:55: Logging started...
-2026-12-29_09:55: log_update: LOG lines BEFORE update:6 /home/kmiller/.local/share/yts/yts.downloads
-2026-12-29_09:55: log_update: Skipping expired inode:26870134
-2026-12-29_09:55: log_update: Skipping expired inode:26870138
-2026-12-29_09:55: log_update: Skipping expired inode:26870135
-2026-12-29_09:55: log_update: Skipping expired inode:26870136
-2026-12-29_09:55: log_update: Skipping expired inode:26870137
-2026-12-29_09:55: log_update: Skipping expired inode:26870139
-2026-12-29_09:55: log_update: Empty log - initializing new log
-2026-12-29_09:56: query_youtube: Creating listing for QKEY:blancolirio, query is strict
-2026-12-29_09:56: query_youtube:
+2026-12-31_17:25: Logging started...
+2026-12-31_17:25: log_update: LOG lines BEFORE update:8 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-31_17:25: log_update: LOG lines AFTER update:8 /home/kmiller/.local/share/yts/yts.downloads
+2026-12-31_17:25: query_youtube: Creating listing for QKEY:judgingfreedom, query is not strict
+2026-12-31_17:25: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Blan Colirio
+ 	-> DKEY:Judging Freedom
+	-> ENGINE:youtube
+	-> FILTER:filter
+	-> LIST:youtube
+	-> QKEY:judgingfreedom
+	-> RANGE:all
+2026-12-31_17:25: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "judgingfreedom"
+2026-12-31_17:25: clean_title: Title out:Special: Rubio's Cuban Master Plan! W Larry Johnson 
+2026-12-31_17:25: clean_title: Title out:Special: US Attacks Cuba W Scott Ritter 
+2026-12-31_17:25: clean_title: Title out:Special: Pirates Of The Caribbean Have Met Their Match ! W Pepe Escobar 
+2026-12-31_17:25: clean_title: Title out:Trump's Next Move: What Mainstream Media Won't Tell You 
+2026-12-31_17:25: clean_title: Title out:Criminal Truth Behind The Attack On Cuba 
+2026-12-31_17:25: clean_title: Title out:Intel Roundtable W Larry Johnson, Scott Ritter& Matt Hoh - Weekly Wrap 24-DEC 
+2026-12-31_17:25: clean_title: Title out:Special: Why Trump's Attack On Havana IS Illegal And Criminal. W Prof. Jeffrey Sachs 
+2026-12-31_17:25: clean_title: Title out:Larry Johnson : WHO Controls Oil? 
+2026-12-31_17:25: clean_title: Title out:Intel Roundtable W Larry Johnson & Matt Hoh - Weekly Wrap Of 18-DEC 
+2026-12-31_17:25: clean_title: Title out:Scott Ritter: Trump's Cuba Threat IS A Lie -- Here's Truth 
+2026-12-31_17:25: clean_title: Title out:
+2026-12-31_17:25: clean_title: Title out:COL. Lawrence Wilkerson : Trump Madness And Cuban Patience 
+2026-12-31_17:25: clean_title: Title out:Max Blumenthal : Can Kushner And Witkoff Be Taken Seriously? 
+2026-12-31_17:25: query_youtube: Video:"Trump's Cuba Attack Could Tur - FILTERED AUTHOR:worldaffairs != judgingfreedom or judgingfreedom
+2026-12-31_17:25: clean_title: Title out:Intel Roundtable - W Larry Johnson & Scott Ritter - Week Of 11-DEC 
+2026-12-31_17:25: clean_title: Title out:Robert Barnes : 
+2026-12-31_17:25: clean_title: Title out:Larry Johnson : How Important IS A Ceasefire? 
+2026-12-31_17:25: clean_title: Title out:Intel Roundtable - 20-NOV : W Larry Johnson & Jim Webb - Weekly Wrap 
+2026-12-31_17:25: clean_title: Title out:Intel Roundtable W Johnson & Kiriakou - Week Of 4-DEC - Weekly Wrap 
+2026-12-31_17:25: query_youtube: Creating listing for QKEY:timdillon, query is strict
+2026-12-31_17:25: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Tim Dillon
 	-> ENGINE:youtube
 	-> FILTER:strict
 	-> LIST:youtube
-	-> QKEY:blancolirio
+	-> QKEY:timdillon
 	-> RANGE:all
-2026-12-29_09:56: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "blancolirio"
-2026-12-29_09:56: query_youtube: Translated TITLE:Final Report: Colgate Penstock Failure, February 13, 2026, Yuba County, CA.
-2026-12-29_09:56: clean_title: Title out:Final Report: Colgate Penstock Failure, February 13, 2026, Yuba County, CA. 
-2026-12-29_09:56: query_youtube: Translated TITLE:NTSB Preliminary Report on Lear 60 N722BD in Florida
-2026-12-29_09:56: clean_title: Title out:NTSB Preliminary Report On Lear 60 N722bd IN Florida 
-2026-12-29_09:56: query_youtube: Translated TITLE:Collision in Carlisle, PA, August 19, 2026
-2026-12-29_09:56: clean_title: Title out:Collision IN Carlisle, PA, August 19, 2026 
-2026-12-29_09:56: query_youtube: Translated TITLE:TN FlyGirl NTSB FINAL Report!
-2026-12-29_09:56: clean_title: Title out:TN Flygirl NTSB Final Report! 
-2026-12-29_09:56: clean_title: Title out:P47 Fly Over Osh 26 
-2026-12-29_09:56: query_youtube: Translated TITLE:NTSB Preliminary Report: Fed Ex MD-11 Runway Overrun in Miami, No NOTAM!
-2026-12-29_09:56: clean_title: Title out:NTSB Preliminary Report: Fed Ex MD-11 Runway Overrun IN Miami, No Notam! 
-2026-12-29_09:56: query_youtube: Translated TITLE:NTSB Preliminary Report N462DL Cirrus SR22 Jackson MS
-2026-12-29_09:56: clean_title: Title out:NTSB Preliminary Report N462dl Cirrus Sr22 Jackson MS 
-2026-12-29_09:56: query_youtube: Translated TITLE:"Kablammo!" Bowman Field Maine August 23, 25
-2026-12-29_09:56: clean_title: Title out:'Kablammo!' Bowman Field Maine August 23, 25 
-2026-12-29_09:56: clean_title: Title out:Miraculous Recovery From Inadvertent IMC And Icing 26 Feb 25 
-2026-12-29_09:56: query_youtube: Translated TITLE:Cargolux 747-400 April 15
-2026-12-29_09:56: clean_title: Title out:Cargolux 747-400 April 15 
-2026-12-29_09:56: query_youtube: Creating listing for QKEY:danieldavisdeepdive, query is not strict
-2026-12-29_09:56: query_youtube:
+2026-12-31_17:25: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "timdillon"
+2026-12-31_17:26: clean_title: Title out:Timothee Chalamet, Erika Kirk, & A Look Back From Outer Space : Tim Dillon #527 
+2026-12-31_17:26: clean_title: Title out:Tim Dillon On Meta's Metaverse Failure, Facebook's Decline & Zuckerberg's Social Media 
+2026-12-31_17:26: clean_title: Title out:Universe IS A 
+2026-12-31_17:26: clean_title: Title out:Matthew Perry & A Hamptons Tragedy : Tim Dillon #405 
+2026-12-31_17:26: clean_title: Title out:Tim Dillon Imagines A Violent Youth Backlash Against Boomer Homeowners 
+2026-12-31_17:26: clean_title: Title out:Tim Dillon Reflects On Warren Buffett 
+2026-12-31_17:26: clean_title: Title out:#224 - American Chainsaw Massacre : Tim Dillon 
+2026-12-31_17:26: query_youtube: Creating listing for QKEY:theduran, query is not strict
+2026-12-31_17:26: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Daniel Davis
+ 	-> DKEY:The Duran
 	-> ENGINE:youtube
 	-> FILTER:none
 	-> LIST:youtube
-	-> QKEY:danieldavisdeepdive
+	-> QKEY:theduran
 	-> RANGE:all
-2026-12-29_09:56: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "danieldavisdeepdive"
-2026-12-29_09:56: clean_title: Title out:Breaking: US Strikes Cuba : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:US Strike Drags Iraq Into War : Patrick Henningsen 
-2026-12-29_09:56: clean_title: Title out:Cuba Has Severed Talks With U.S. : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:Intel Briefing : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:Chemical Weapons & Future Of Drone Warfare : Matt Bracken 
-2026-12-29_09:56: clean_title: Title out:'Finishing Job' - Harder Than He Thinks : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:Intel Briefing 1219/26 : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:First Epstein, Then HIS War Money. What Breaks Next? Robert Barnes 
-2026-12-29_09:56: clean_title: Title out:Iran & Ukraine Wars: What Missiles Make Most Difference Ted Postol 
-2026-12-29_09:56: clean_title: Title out:Even Its Muslim Allies Are Running Away : Scott Horton 
-2026-12-29_09:56: clean_title: Title out:Dmitry Polyansky: How Moscow Views Threat From NATO 
-2026-12-29_09:56: clean_title: Title out:Radar And Missile Data Exposed. What Are We Left To Fight With? :Steve Jermy 
-2026-12-29_09:56: clean_title: Title out:Cuba's Not Venezuela : LT COL Daniel Davis 
-2026-12-29_09:56: clean_title: Title out:Intel Briefing 1212/2026 
-2026-12-29_09:56: clean_title: Title out:Why Invading Cuba Could Cost America Dearly : Matt Hoh 
-2026-12-29_09:56: clean_title: Title out:Oil Shock Will Echo Through 2028 Steve Jermy 
-2026-12-29_09:56: clean_title: Title out:Trump's Threats Could Push Iran To Build Nuclear Weapons : Seyed M. Marandi 
-2026-12-29_09:56: clean_title: Title out:Intel Briefing 
-2026-12-29_09:56: clean_title: Title out:Should We Prepare To Be Off Grid? 
-2026-12-29_09:56: Starting download for URL: https://www.youtube.com/watch?v=99l6l1aVKiU (Cookies: none)
-2026-12-29_09:56: yt CMDLINE:false
-2026-12-29_09:56: yt URL:https://www.youtube.com/watch?v=99l6l1aVKiU
-2026-12-29_09:56: yt Executed from: script COOKIES:null
-2026-12-29_09:56: Logging to /home/kmiller/.local/share/yts/yts_16829.log (exists:yes)
-2026-12-29_09:57: action_do: GENERATING HEADER
-2026-12-29_09:57: clean_title: Title out:Daniel Davis - Cuba Has Severed Talks With U.S. : LT COL Daniel 
-2026-12-29_09:57: action_do:Download complete                                                                   
-2026-12-29_09:57: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Cuba_Has_Severed_Talks_with_the_U.S._Lt_Col_Daniel_Davis-[99l6l1aVKiU].mp4
-2026-12-29_09:57: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Cuba_Has_Severed_Talks_with_the_U.S._Lt_Col_Daniel_Davis-[99l6l1aVKiU].mp4
-2026-12-29_09:57: clean_title: Title out:Daniel Davis - Cuba Has Severed Talks With U.S. LT COL Daniel Davis 
-2026-12-29_09:57: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Daniel Davis - Cuba Has Severed Talks With U.S. LT COL Daniel Davis.mp4
-2026-12-29_09:57: post_process: Analyzing audio for smart TV compatibility
-2026-12-29_09:57: yt_remux Remux check:Daniel Davis - Cuba Has Severed Talks With U.S. LT COL Daniel Davis.mp4 -> OK|h264:640x360|aac:44100Hz:2ch RC:1
-2026-12-29_09:57: yt_remux Remux not required
-2026-12-29_09:57: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_16829.log was cleared for:danieldavisdeepdive from:action_do
+2026-12-31_17:26: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "theduran"
+2026-12-31_17:26: clean_title: Title out:EU Survival Now Tied To Ukraine 
+2026-12-31_17:26: clean_title: Title out:Trump Bets On Cuba Collapse, Risks Impeachment; Rubio's Miami Plan 
+2026-12-31_17:26: clean_title: Title out:Trump Clumsily Tries To Justify Cuba Strikes; Will Democrats Impeach? 
+2026-12-31_17:26: clean_title: Title out:Secret 1944-1954 Architecture That Still Rules US Today W Mel K (Live) 
+2026-12-31_17:26: clean_title: Title out:Congress Turns On Jensen Huang & Lutnick. Real Target IS Trump 
+2026-12-31_17:26: clean_title: Title out:Putin CALLS Stubb, Admits Missile WAS Russia's; Zaporozhye Ring Tightens 
+2026-12-31_17:26: clean_title: Title out:Operation Legoland: UK Spooked By Russia's Cyber Response 
+2026-12-31_17:26: clean_title: Title out:Globalist Fear Campaign IS Collapsing W Neil Oliver 
+2026-12-31_17:26: clean_title: Title out:Spain Election: Sanchez Out, Vox Kingmaker; EU Nervous 
+2026-12-31_17:26: clean_title: Title out:Secret Plan To Destroy Brics And Crash China W Ryan Perkins 
+2026-12-31_17:26: clean_title: Title out:Let's Talks About Some News (Live) - Oct. 30 
+2026-12-31_17:26: clean_title: Title out:Let's Talks About Some News (Live) 
+2026-12-31_17:26: clean_title: Title out:Russia Halts GAS To EU -- People Face Freezing Temperatures Of -40?C! : Alexander 
+2026-12-31_17:26: clean_title: Title out:Let's Talks About Some News (Live) - Nov. 6 
+2026-12-31_17:26: clean_title: Title out:US China Crash IS Coming; Chip Ban, Rare Earths And New Russiagate 
+2026-12-31_17:26: clean_title: Title out:Let's Talk About Some News (Live) - Nov. 13 
+2026-12-31_17:26: clean_title: Title out:Let's Talks About Some News (Live) - Oct. 23 
+2026-12-31_17:26: clean_title: Title out:Let's Talk About Some News (Live) 
+2026-12-31_17:26: clean_title: Title out:Let's Talk About Some News (Live) 
+2026-12-31_17:26: Starting download for URL: https://www.youtube.com/watch?v=Gxp1LgoQ4io (Cookies: none)
+2026-12-31_17:26: yt CMDLINE:false
+2026-12-31_17:26: yt URL:https://www.youtube.com/watch?v=Gxp1LgoQ4io
+2026-12-31_17:26: yt Executed from: script COOKIES:null
+2026-12-31_17:26: Logging to /home/kmiller/.local/share/yts/yts_18021.log (exists:yes)
+2026-12-31_17:26: action_do: GENERATING HEADER
+2026-12-31_17:26: clean_title: Title out:Duran - US China Crash IS Coming; Chip Ban, Rare Earths And New 
+2026-12-31_17:26: action_do:Download complete                                                                   
+2026-12-31_17:26: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/US_China_Crash_Is_Coming_Chip_Ban_Rare_Earths_and_the_New_Russiagate-[Gxp1LgoQ4io].mp4
+2026-12-31_17:26: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/US_China_Crash_Is_Coming_Chip_Ban_Rare_Earths_and_the_New_Russiagate-[Gxp1LgoQ4io].mp4
+2026-12-31_17:26: clean_title: Title out:Duran - US China Crash IS Coming Chip Ban Rare Earths And New Russiagate 
+2026-12-31_17:26: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Duran - US China Crash IS Coming Chip Ban Rare Earths And New Russiagate.mp4
+2026-12-31_17:26: post_process: Analyzing audio for Samsung compatibility
+2026-12-31_17:26: yt_remux Remux check:Duran - US China Crash IS Coming Chip Ban Rare Earths And New Russiagate.mp4 -> OK|h264:640x360|aac:44100Hz:2ch RC:2
+2026-12-31_17:26: yt_remux Remux not required
+2026-12-31_17:26: post_process: No remux required
+2026-12-31_17:26: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_18021.log was cleared for:theduran from:action_do
+2026-12-31_17:26: query_youtube: Creating listing for QKEY:neil-oliver, query is not strict
+2026-12-31_17:26: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Neil Oliver
+	-> ENGINE:youtube
+	-> FILTER:filter
+	-> LIST:youtube
+	-> QKEY:neil-oliver
+	-> RANGE:recent
+2026-12-31_17:26: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a recent "neil-oliver"
+2026-12-31_17:26: clean_title: Title out:Neil Oliver: '...they're Gaslighting US All! 
+2026-12-31_17:26: query_youtube: Video:Neil Oliver Said THIS in 2014  - FILTERED AUTHOR:utk != neiloliver or neil-oliver
+2026-12-31_17:27: query_youtube: Creating listing for QKEY:syrianaanalysis, query is strict
+2026-12-31_17:27: query_youtube:
+_QUERY_OPTS:
+ 	-> DKEY:Syriana Analysis
+	-> ENGINE:youtube
+	-> FILTER:strict
+	-> LIST:youtube
+	-> QKEY:syrianaanalysis
+	-> RANGE:all
+2026-12-31_17:27: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "syrianaanalysis"
+2026-12-31_17:27: clean_title: Title out:Smotrich CALLS For 'Greater Israel' As U.S. Steps Back From Middle East 
+2026-12-31_17:27: clean_title: Title out:How Israel And Turkey Won IN Syria 
+2026-12-31_17:27: clean_title: Title out:Trump Bombs Cuba: Where Are Russia And China? : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Two Years After Assad's Fall: Why I Still Mourn Syria 
+2026-12-31_17:27: clean_title: Title out:Iran Survived War. But Did It Win? : Ehsan Safarnejad 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #85: WAS Netanyahu Warned Before October 7? : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #86: Ansar Allah Shocks Saudi Arabia--Can China Dominate Energy? : Tarik 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #84: WHO Wants An Open War With Russia? : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #78: Iran Won't Back Down-- Limits Of American Power : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #88: Ukraine's 'Army Of Poor': Draft, Corruption & FAR Right : Marta 
+2026-12-31_17:27: clean_title: Title out:Could Europe Sleepwalk Into War With Russia? : Mats Nilsson 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #76 : IS Israel Planning A False Flag Against Trump? : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Syria's Christian Exodus: A Warning From History 
+2026-12-31_17:27: clean_title: Title out:Trump's Epstein Veto Defeated -- Europe's Shadow War Against Russia : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Why Yemen Has Become A Nightmare For Saudi Arabia : Ali H. Mourad 
+2026-12-31_17:27: clean_title: Title out:USAID Files & Ukraine War: Why WAS Washington Talking To ? : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #89: Gaza Ceasefire, Saudi-Yemen War & German Spy Scandal : Tarik Cyril 
+2026-12-31_17:27: clean_title: Title out:Did Russia Betray Assad? Real Story Behind Syria's Collapse 
+2026-12-31_17:27: clean_title: Title out:Cold War 2.0 #91: Iran's Warning As US-Israel Plan New Strikes : Tarik Cyril Amar 
+2026-12-31_17:27: clean_title: Title out:Breaking - US Ready To Strike Iran Within 96 Hours Of Trump's Order 
+2026-12-31_17:27: Starting download for URL: https://www.youtube.com/watch?v=tVU93kZhp4U (Cookies: none)
+2026-12-31_17:27: yt CMDLINE:false
+2026-12-31_17:27: yt URL:https://www.youtube.com/watch?v=tVU93kZhp4U
+2026-12-31_17:27: yt Executed from: script COOKIES:null
+2026-12-31_17:27: Logging to /home/kmiller/.local/share/yts/yts_27224.log (exists:yes)
+2026-12-31_17:27: action_do: GENERATING HEADER
+2026-12-31_17:27: clean_title: Title out:Syriana Analysis - Trump Bombs Cuba: Where Are Russia And China? : 
+2026-12-31_17:27: action_do:Download complete                                                                   
+2026-12-31_17:27: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Trump_Bombs_Cuba_-_Where_Are_Russia_and_China_Tarik_Cyril_Amar-[tVU93kZhp4U].mp4
+2026-12-31_17:27: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Trump_Bombs_Cuba_-_Where_Are_Russia_and_China_Tarik_Cyril_Amar-[tVU93kZhp4U].mp4
+2026-12-31_17:27: clean_title: Title out:Syriana Analysis - Trump Bombs Cuba - Where Are Russia And China Tarik Cyril Amar 
+2026-12-31_17:27: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Syriana Analysis - Trump Bombs Cuba - Where Are Russia And China Tarik Cyril Amar.mp4
+2026-12-31_17:27: post_process: Analyzing audio for Samsung compatibility
+2026-12-31_17:27: yt_remux Remux check:Syriana Analysis - Trump Bombs Cuba - Where Are Russia And China Tarik Cyril Amar.mp4 -> OK|h264:640x360|aac:44100Hz:2ch RC:2
+2026-12-31_17:27: yt_remux Remux not required
+2026-12-31_17:27: post_process: No remux required
+2026-12-31_17:27: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_27224.log was cleared for:syrianaanalysis from:action_do

@@ -177,6 +177,11 @@ if [[ ${CMDLINE} == 'true' ]];then # CMDLINE processing
     FN="${${(@s/|/)$(last_file_downloaded)}[1]}"
     logit ${_YT_DBG_LOG} "${0:t} Analyzing for possible remux:${FN:t}"
     ${_YT_REMUX} -q "${FN}"
+    case ${?} in
+      0) logit ${_YT_DBG_LOG} "${0:t} Remux completed:${FN:t}";;
+      2) logit ${_YT_DBG_LOG} "${0:t} Remux not needed:${FN:t}";;
+      *) logit ${_YT_DBG_LOG} "${0:t} Remux error for:${FN:t} (RC:${?})";;
+    esac
   fi
 fi
 

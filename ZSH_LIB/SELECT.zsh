@@ -646,8 +646,7 @@ sel_set_position () {
 
 	[[ ${_DEBUG} -ge ${_MID_DBG} ]] && dbg "${0}: _SELECT_TAG_FILE:${_SELECT_TAG_FILE} PAGE:${PAGE}: NDX:${NDX}"
 
-	[[ -n ${_SELECT_TAG_FILE} ]] && echo "${PAGE}|${NDX}" >${_SELECT_TAG_FILE} # Save list position
-	[[ -e ${_SELECT_TAG_FILE} ]] && dbg "${_SELECT_TAG_FILE} was created" || dbg "_SELECT_TAG_FILE NOT found"
+	echo "${PAGE}|${NDX}" >${_SELECT_TAG_FILE} && dbg "${_SELECT_TAG_FILE} created" # Save list position
 }
 
 sel_show_keys () {

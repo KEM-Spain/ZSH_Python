@@ -799,7 +799,9 @@ usage () {
 	exit_leave $(err_msg_exit ${PENDING_MSGS})
 }
 
-OPTSTR=":HCDINPSTYabe:irscdm:p:nt:uxyv"
+typeset -a OPTIONS
+OPTIND=0
+OPT=''
 
 ADD_LEADING_DIGITS=false
 CAMEL=false
@@ -820,8 +822,7 @@ TRIM=false
 UNCAMEL=false
 YT_TAGS=false
 
-typeset -a OPTIONS
-OPTIND=0
+OPTSTR=":HCDINPSTYabe:irscdm:p:nt:uxyv"
 
 while getopts ${OPTSTR} OPT;do
 	case ${OPT} in
