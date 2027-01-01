@@ -1580,19 +1580,13 @@ post_process () {
 		MSG="Analyzing audio for Samsung compatibility"
 		logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 		msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
-		REMUX_FN=$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
+		$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
 		RC=${?}
 		case ${RC} in
 			0)
-				if [[ -n ${REMUX_FN} ]];then
-					MSG="Video remux completed"
-					msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
-					logit ${_YT_DBG_LOG} "${0}: ${MSG}"
-				else
-					MSG="yt_remux returned:1"
-					msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<r>${MSG}<N>"
-					logit ${_YT_DBG_LOG} "${0}: ${MSG}"
-				fi
+				MSG="Video remux completed"
+				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<g>${MSG}<N>"
+				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;
 			2)
 				MSG="No remux required"
@@ -1600,7 +1594,7 @@ post_process () {
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;
 			*)
-				MSG="yt_remux returned:${RC}"
+				MSG="Remux had errors:${RC}"
 				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<r>${MSG}<N>"
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;

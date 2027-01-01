@@ -1580,7 +1580,7 @@ post_process () {
 		MSG="Analyzing audio for Samsung compatibility"
 		logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 		msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<c>${MSG}<N>"
-		REMUX_FN=$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
+		$(${_YT_REMUX} -q "${FN}" 2>>${_YT_DBG_LOG})
 		RC=${?}
 		case ${RC} in
 			0)
@@ -1594,7 +1594,7 @@ post_process () {
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;
 			*)
-				MSG="yt_remux had errors:${RC}"
+				MSG="Remux had errors"
 				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<r>${MSG}<N>"
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;

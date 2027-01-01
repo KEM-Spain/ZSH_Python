@@ -237,7 +237,6 @@ apply_remux () {
 	if mv -f -- "${TMP_FILE}" "${TARGET_FILE}";then
 		rm -f -- "${BACKUP_FILE}"
 		logit ${_YT_DBG_LOG} "${0:t} Remux replaced original file:${TARGET_FILE:t}"
-		echo "${TARGET_FILE}"
 		return 0
 	fi
 
