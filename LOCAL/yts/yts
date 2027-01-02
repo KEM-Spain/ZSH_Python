@@ -418,7 +418,7 @@ clean_title () {
 	TITLE=$(str_word_clip ${TITLE} ${MAX_TITLE})
 	[[ ${_DEBUG} -ge ${_LOW_DBG} ]] && dbg "${0}: Clipped title:${TITLE}"
 
-	logit ${_YT_DBG_LOG} "${0}: Title out:${TITLE}"
+	#logit ${_YT_DBG_LOG} "${0}: Title out:${TITLE}"
 
 	echo ${TITLE}
 }

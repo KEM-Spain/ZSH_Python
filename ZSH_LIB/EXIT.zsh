@@ -44,6 +44,7 @@ exit_leave () {
 }
 
 exit_pre_exit () {
+  local EXIT_REQUEST=${1:-false}
 	local -a SCRUB=()
 	local -a USER_PIDS=()
 	local C F P
@@ -63,7 +64,7 @@ exit_pre_exit () {
 
 	if [[ ${_EXIT_SCRUB} == 'true' ]];then
 		_EXIT_SCRUB_PIDS=("${(f)$(get_user_pids)}")
-		scrub_tmp
+		scrub_tmp ${EXIT_REQUEST}
 	fi
 
 	[[ ${_DEBUG} -ge ${_HIGH_DBG} ]] && echo "${RED_FG}${0}${RESET}: CALLER:${functrace[1]}, #_EXIT_MSGS:${#_EXIT_MSGS}"
@@ -188,6 +189,7 @@ get_active_pids () {
 }
 
 scrub_tmp () {
+  local EXIT_REQUEST=${1}
 	local -a TEMP_FILES=(debug state tag)
 	local -a FLIST=()
 	local -a _EXIT_ACTIVE_PIDS=("${(f)$(get_active_pids)}")
@@ -208,6 +210,7 @@ scrub_tmp () {
 		else
 			[[ ! -r ${F} ]] && continue # Only regular files
 			[[ ${_DEBUG} -ne 0 ]] && echo "Deleting ${F}" 
+      [[ ${EXIT_REQUEST} == 'false' && ${F} =~ 'box' ]] && continue
 			/bin/rm -f ${F} >/dev/null 2>&1
 			[[ ${?} -ne 0 ]] && echo "Deletion of ${F} was unsuccessful" 
 		fi

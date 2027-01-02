@@ -1594,7 +1594,7 @@ post_process () {
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;
 			*)
-				MSG="Remux had errors:${RC}"
+				MSG="Remux had errors"
 				msg_box -A"${(kv)_INFO_COORDS}" "|<Z>|<r>${MSG}<N>"
 				logit ${_YT_DBG_LOG} "${0}: ${MSG}"
 				;;

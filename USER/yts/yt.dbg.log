@@ -1,92 +1,40 @@
-2027-01-01_11:03: Logging started...
-2027-01-01_11:03: log_update: LOG lines BEFORE update:5 /home/kmiller/.local/share/yts/yts.downloads
-2027-01-01_11:03: log_update: LOG lines AFTER update:5 /home/kmiller/.local/share/yts/yts.downloads
-2027-01-01_11:03: query_youtube: Creating listing for QKEY:blancolirio, query is strict
-2027-01-01_11:03: query_youtube:
+2027-01-02_12:17: Logging started...
+2027-01-02_12:17: log_update: LOG lines BEFORE update:7 /home/kmiller/.local/share/yts/yts.downloads
+2027-01-02_12:17: log_update: Skipping expired inode:26869902
+2027-01-02_12:17: log_update: LOG lines AFTER update:6 /home/kmiller/.local/share/yts/yts.downloads
+2027-01-02_12:19: query_youtube: Creating listing for QKEY:thegrayzone, query is strict
+2027-01-02_12:19: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Blan Colirio
+ 	-> DKEY:The Grayzone
 	-> ENGINE:youtube
 	-> FILTER:strict
 	-> LIST:youtube
-	-> QKEY:blancolirio
+	-> QKEY:thegrayzone
 	-> RANGE:all
-2027-01-01_11:03: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "blancolirio"
-2027-01-01_11:03: query_youtube: Translated TITLE:Great Winter Storm UPDATE: "Diffluent Flow" 12/29/26
-2027-01-01_11:03: clean_title: Title out:Great Winter Storm Update: 'Diffluent Flow' 1229/26 
-2027-01-01_11:03: query_youtube: Translated TITLE:NTSB Preliminary Report on Lear 60 N722BD in Florida
-2027-01-01_11:03: clean_title: Title out:NTSB Preliminary Report On Lear 60 N722bd IN Florida 
-2027-01-01_11:03: clean_title: Title out:P47 Fly Over Osh 26 
-2027-01-01_11:03: query_youtube: Translated TITLE:Final Report: Colgate Penstock Failure, February 13, 2026, Yuba County, CA.
-2027-01-01_11:03: clean_title: Title out:Final Report: Colgate Penstock Failure, February 13, 2026, Yuba County, CA. 
-2027-01-01_11:03: query_youtube: Translated TITLE:Trevor Jacobs, ON GROUND! - !!!hopefully PERMANENTLY!!!
-2027-01-01_11:03: clean_title: Title out:Trevor Jacobs, On Ground! - !!!hopefully Permanently!!! 
-2027-01-01_11:03: clean_title: Title out:Flying IS Not For Everyone 
-2027-01-01_11:03: query_youtube: Translated TITLE:Collision in Carlisle, PA, August 19, 2026
-2027-01-01_11:03: clean_title: Title out:Collision IN Carlisle, PA, August 19, 2026 
-2027-01-01_11:03: query_youtube: Translated TITLE:Air India preliminary report for July 11
-2027-01-01_11:03: clean_title: Title out:Air India Preliminary Report For July 11 
-2027-01-01_11:03: query_youtube: Translated TITLE:"Kablammo!" Bowman Field Maine August 23, 25
-2027-01-01_11:03: clean_title: Title out:'Kablammo!' Bowman Field Maine August 23, 25 
-2027-01-01_11:03: query_youtube: Translated TITLE:NTSB Preliminary Report: Fed Ex MD-11 Runway Overrun in Miami, No NOTAM!
-2027-01-01_11:03: clean_title: Title out:NTSB Preliminary Report: Fed Ex MD-11 Runway Overrun IN Miami, No Notam! 
-2027-01-01_11:03: clean_title: Title out:Miraculous Recovery From Inadvertent IMC And Icing 26 Feb 25 
-2027-01-01_11:03: clean_title: Title out:Idaho Mountain Flying Time Lapse Cessna U-206G April 2025 
-2027-01-01_11:03: clean_title: Title out:Tnflygirl Crash 7 Dec 2023 N5891j 
-2027-01-01_11:04: query_youtube: Creating listing for QKEY:timdillon, query is strict
-2027-01-01_11:04: query_youtube:
+2027-01-02_12:19: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "thegrayzone"
+2027-01-02_12:19: query_youtube: Creating listing for QKEY:peacemonger, query is not strict
+2027-01-02_12:19: query_youtube:
 _QUERY_OPTS:
- 	-> DKEY:Tim Dillon
+ 	-> DKEY:Ian Proud
 	-> ENGINE:youtube
-	-> FILTER:strict
+	-> FILTER:filter
 	-> LIST:youtube
-	-> QKEY:timdillon
+	-> QKEY:peacemonger
 	-> RANGE:all
-2027-01-01_11:04: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py -s -a all "timdillon"
-2027-01-01_11:04: clean_title: Title out:Timothee Chalamet, Erika Kirk, & A Look Back From Outer Space : Tim Dillon #527 
-2027-01-01_11:04: clean_title: Title out:Tim Dillon On Meta's Metaverse Failure, Facebook's Decline & Zuckerberg's Social Media 
-2027-01-01_11:04: query_youtube: Creating listing for QKEY:theduran, query is not strict
-2027-01-01_11:04: query_youtube:
-_QUERY_OPTS:
- 	-> DKEY:The Duran
-	-> ENGINE:youtube
-	-> FILTER:none
-	-> LIST:youtube
-	-> QKEY:theduran
-	-> RANGE:all
-2027-01-01_11:04: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "theduran"
-2027-01-01_11:04: clean_title: Title out:EU Survival Now Tied To Ukraine 
-2027-01-01_11:04: clean_title: Title out:Trump Bets On Cuba Collapse, Risks Impeachment; Rubio's Miami Plan 
-2027-01-01_11:04: clean_title: Title out:Congress Turns On Jensen Huang & Lutnick. Real Target IS Trump 
-2027-01-01_11:04: clean_title: Title out:Spain Election: Sanchez Out, Vox Kingmaker; EU Nervous 
-2027-01-01_11:04: clean_title: Title out:Globalist Fear Campaign IS Collapsing W Neil Oliver 
-2027-01-01_11:04: clean_title: Title out:Putin CALLS Stubb, Admits Missile WAS Russia's; Zaporozhye Ring Tightens 
-2027-01-01_11:04: clean_title: Title out:Let's Talks About Some News (Live) - Oct. 30 
-2027-01-01_11:04: clean_title: Title out:Burnham's 10 Year Plan Flops; G20 Fiasco Cover Up And BBC Tax Backlash 
-2027-01-01_11:04: clean_title: Title out:Let's Talks About Some News (Live) 
-2027-01-01_11:04: clean_title: Title out:Let's Talks About Some News (Live) - Nov. 6 
-2027-01-01_11:04: clean_title: Title out:US China Crash IS Coming; Chip Ban, Rare Earths And New Russiagate 
-2027-01-01_11:04: clean_title: Title out:Secret Plan To Destroy Brics And Crash China W Ryan Perkins 
-2027-01-01_11:04: clean_title: Title out:Trump Clumsily Tries To Justify Cuba Strikes; Will Democrats Impeach? 
-2027-01-01_11:04: clean_title: Title out:Let's Talk About Some News (Live) - Nov. 13 
-2027-01-01_11:04: clean_title: Title out:Secret 1944-1954 Architecture That Still Rules US Today W Mel K (Live) 
-2027-01-01_11:04: clean_title: Title out:Let's Talks About Some News (Live) - Oct. 23 
-2027-01-01_11:04: clean_title: Title out:Russia Traps Ukraine On Frontline With No Way Out W Stanislav Krapivnik 
-2027-01-01_11:04: clean_title: Title out:Let's Talk About Some News (Live) 
-2027-01-01_11:04: clean_title: Title out:Let's Talk About Some News (Live) 
-2027-01-01_11:04: Starting download for URL: https://www.youtube.com/watch?v=obTL--XPFQA (Cookies: none)
-2027-01-01_11:04: yt CMDLINE:false
-2027-01-01_11:04: yt URL:https://www.youtube.com/watch?v=obTL--XPFQA
-2027-01-01_11:04: yt Executed from: script COOKIES:null
-2027-01-01_11:04: Logging to /home/kmiller/.local/share/yts/yts_8330.log (exists:yes)
-2027-01-01_11:04: action_do: GENERATING HEADER
-2027-01-01_11:04: clean_title: Title out:Duran - Trump Clumsily Tries To Justify Cuba Strikes; Will 
-2027-01-01_11:05: action_do:Download complete                                                                   
-2027-01-01_11:05: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Trump_Clumsily_Tries_To_Justify_Cuba_Strikes_Will_Democrats_Impeach-[obTL--XPFQA].mp4
-2027-01-01_11:05: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Trump_Clumsily_Tries_To_Justify_Cuba_Strikes_Will_Democrats_Impeach-[obTL--XPFQA].mp4
-2027-01-01_11:05: clean_title: Title out:Duran - Trump Clumsily Tries To Justify Cuba Strikes Will Democrats Impeach 
-2027-01-01_11:05: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Duran - Trump Clumsily Tries To Justify Cuba Strikes Will Democrats Impeach.mp4
-2027-01-01_11:05: post_process: Analyzing audio for Samsung compatibility
-2027-01-01_11:05: yt_remux Remux check:Duran - Trump Clumsily Tries To Justify Cuba Strikes Will Democrats Impeach.mp4 -> OK|h264:640x360|aac:44100Hz:2ch RC:2
-2027-01-01_11:05: yt_remux Remux not required
-2027-01-01_11:05: post_process: No remux required
-2027-01-01_11:05: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_8330.log was cleared for:theduran from:action_do
+2027-01-02_12:19: query_youtube: g_PROXY_CMD:/home/kmiller/.local/share/yts/yts.py  -a all "peacemonger"
+2027-01-02_12:19: query_youtube: Video:The U.S. Congress loves foreig - FILTERED AUTHOR:peacemongerspanish != ianproud or peacemonger
+2027-01-02_12:20: Starting download for URL: https://www.youtube.com/watch?v=ynSwkvHoKG0 (Cookies: none)
+2027-01-02_12:20: yt CMDLINE:false
+2027-01-02_12:20: yt URL:https://www.youtube.com/watch?v=ynSwkvHoKG0
+2027-01-02_12:20: yt Executed from: script COOKIES:null
+2027-01-02_12:20: Logging to /home/kmiller/.local/share/yts/yts_1688.log (exists:yes)
+2027-01-02_12:20: action_do: GENERATING HEADER
+2027-01-02_12:20: action_do:Download complete                                                                   
+2027-01-02_12:20: post_process: Last file downloaded:/home/kmiller/Downloads/Torrents/Library/Web/Italy_Locked_Into_the_Ukraine_War_-_Meloni_Promised_Change_Couldn_t_Deliver_Prof_Lorenzo_Pacini-[ynS.mp4
+2027-01-02_12:20: set_final_fn: File arg:/home/kmiller/Downloads/Torrents/Library/Web/Italy_Locked_Into_the_Ukraine_War_-_Meloni_Promised_Change_Couldn_t_Deliver_Prof_Lorenzo_Pacini-[ynS.mp4
+2027-01-02_12:20: set_final_fn: Cleaned file:/home/kmiller/Downloads/Torrents/Library/Web/Peacemonger - Italy Locked Into Ukraine War - Meloni Promised Change Couldn't Deliver.mp4
+2027-01-02_12:20: post_process: Analyzing audio for Samsung compatibility
+2027-01-02_12:20: yt_remux Remux check:Peacemonger - Italy Locked Into Ukraine War - Meloni Promised Change Couldn't Deliver.mp4 -> OK|h264:640x360|aac:44100Hz:2ch RC:2
+2027-01-02_12:20: yt_remux Remux not required
+2027-01-02_12:20: post_process: No remux required
+2027-01-02_12:20: log_clear: Temp log file:/home/kmiller/.local/share/yts/yts_1688.log was cleared for:peacemonger from:action_do
